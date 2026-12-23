@@ -1,0 +1,71 @@
+name: PocketRef
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar (Apple Silicon e Intel)
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPR_TESTS=ON "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+          cmake --build build --parallel --target PocketRef_AU PocketRef_VST3 PocketRefTestHost
+      - name: Pruebas de audio, notas y servidor
+        run: '"$(find build -name PocketRefTestHost -type f -perm -u+x | head -1)"'
+      - name: Validar como Logic (auval) y con pluginval
+        run: |
+          A=build/PocketRef_artefacts/Release
+          codesign --force --deep -s - $A/AU/PocketRef.component $A/VST3/PocketRef.vst3
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R $A/AU/PocketRef.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 3
+          auval -v aufx Pkrf Dltr
+          curl -sfLo pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pv.zip
+          pluginval.app/Contents/MacOS/pluginval --strictness-level 8 --validate-in-process --skip-gui-tests --validate "$PWD/$A/VST3/PocketRef.vst3"
+      - name: Empaquetar
+        run: |
+          mkdir -p "out/PocketRef Mac"
+          cp -R build/PocketRef_artefacts/Release/AU/PocketRef.component build/PocketRef_artefacts/Release/VST3/PocketRef.vst3 paquete/mac/* "out/PocketRef Mac/"
+          ditto -c -k --keepParent "out/PocketRef Mac" PocketRef-Mac.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: PocketRef-Mac, path: PocketRef-Mac.zip, if-no-files-found: error }
+  windows:
+    runs-on: windows-latest
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        run: |
+          cmake -S . -B build -DPR_TESTS=ON
+          cmake --build build --config Release --parallel --target PocketRef_VST3 PocketRefTestHost
+      - name: Pruebas de audio, notas y servidor
+        run: '"$(find build -name PocketRefTestHost.exe | head -1)"'
+      - name: Validar con pluginval
+        run: |
+          curl -sfLo pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          unzip -q pv.zip
+          ./pluginval.exe --strictness-level 8 --validate-in-process --skip-gui-tests --validate "$(cygpath -w "$PWD/build/PocketRef_artefacts/Release/VST3/PocketRef.vst3")"
+      - name: Empaquetar
+        run: |
+          mkdir -p "out/PocketRef Windows"
+          cp -R build/PocketRef_artefacts/Release/VST3/PocketRef.vst3 paquete/windows/* "out/PocketRef Windows/"
+          (cd out && 7z a -tzip ../PocketRef-Windows.zip "PocketRef Windows")
+      - uses: actions/upload-artifact@v4
+        with: { name: PocketRef-Windows, path: PocketRef-Windows.zip, if-no-files-found: error }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" PocketRef-Mac.zip PocketRef-Windows.zip --repo "$GITHUB_REPOSITORY" --prerelease --title "PocketRef $GITHUB_REF_NAME" --generate-notes
+        env: { GH_TOKEN: "${{ github.token }}" }

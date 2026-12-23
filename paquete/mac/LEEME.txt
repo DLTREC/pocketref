@@ -1,0 +1,7 @@
+POCKETREF PARA MAC
+
+1. Abrí Terminal, escribí "bash " (con el espacio), arrastrá instalar.sh a la ventana y dale Enter.
+2. Cerrá y volvé a abrir Logic, Ableton o FL.
+3. Poné PocketRef último en el master y escaneá el QR con el celu, en el mismo Wi-Fi.
+
+Todavía no tiene la firma paga de Apple: el instalador le quita la marca de "descargado de internet" solo a PocketRef para que el DAW lo pueda abrir.

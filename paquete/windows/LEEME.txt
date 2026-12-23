@@ -1,0 +1,6 @@
+POCKETREF PARA WINDOWS
+
+1. Copiá la carpeta PocketRef.vst3 a C:\Program Files\Common Files\VST3
+2. En FL Studio: Options > Manage plugins > Find installed plugins. En Ableton, volvé a escanear los plugins.
+3. Poné PocketRef último en el master y escaneá el QR con el celu, en el mismo Wi-Fi.
+4. Si Windows pregunta por el firewall, permití el acceso en redes privadas.

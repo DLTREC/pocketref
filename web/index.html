@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#20b3a4">
+<title>PocketRef</title>
+<style>
+:root{--shell:#20b3a4;--text:#0b2f2e;--bezel:#0b2f2e;--key:#8fdcd3;--ink:#20301e;--lcd:#b9c99c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%;background:var(--shell)}
+body{margin:0 auto;max-width:460px;min-height:100%;background:var(--shell);color:var(--text);font:700 15px/1.2 Rubik,-apple-system,system-ui,sans-serif;display:flex;flex-direction:column;gap:11px;
+ padding:calc(10px + env(safe-area-inset-top)) 18px calc(10px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button,input,textarea{font:inherit;color:inherit}button{border:0;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.px{font-family:Pixel,monospace;color:var(--ink)}
+header{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+header b{font:900 24px/1 RubikBlack,Rubik,sans-serif;letter-spacing:-.04em}
+#tint{height:40px;padding:0 16px;border-radius:20px;background:var(--key);color:#171c20}
+.bezel{background:var(--bezel);border-radius:32px;padding:13px}
+.lcd{background:var(--lcd);border-radius:19px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;min-height:44px}
+#word{font:400 58px/.8 Pixel,monospace}
+#side{font-size:17px;line-height:1.2;text-align:right}
+.band{display:flex;justify-content:space-between}
+.band button{background:none;padding:10px 3px 4px;border-radius:6px;color:var(--ink);font:400 17px/1.2 Pixel,monospace;flex:1}
+.band button.hit{background:var(--ink);color:var(--lcd)}
+.band svg{display:block;margin:0 auto 5px;width:81px;height:103.5px;max-width:100%}
+.play svg{animation:bob var(--beat) infinite}
+@keyframes bob{0%,49%{transform:none}50%,100%{transform:translateY(-7px)}}
+@media (prefers-reduced-motion:reduce){.play svg{animation:none}}
+#says{font:400 21px/1.1 Pixel,monospace;text-align:center;min-height:24px}
+.ab{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:8px}
+.ab button{height:80px;border-radius:28px;font:900 30px/1 RubikBlack,Rubik,sans-serif;color:#0b2f2e;background:#ffd035;box-shadow:0 8px 0 color-mix(in srgb,var(--bezel) 55%,transparent)}
+.ab #ref{background:#ff6f55}
+.ab .on,.ab button:active{transform:translateY(7px);box-shadow:0 1px 0 var(--bezel),inset 0 0 0 5px #0b2f2e}
+.ab button:disabled{opacity:.55}
+.row{display:flex;align-items:center;gap:12px}
+#seek{flex:1;min-width:0;height:40px;accent-color:var(--bezel)}#at{min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.ranges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ranges button,#mono{min-height:44px;border-radius:16px;background:var(--key);color:#171c20;font-size:14px;line-height:1.05}
+.ranges button:first-child{grid-column:span 2}
+.ranges .on,#mono[aria-pressed=true]{background:#ffd035}
+.write{display:grid;grid-template-columns:1fr 88px;gap:10px}
+#write{height:52px;border-radius:26px;background:var(--bezel);color:#fff;font-size:17px}#mono{border-radius:26px;font-size:15px}
+#last{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:40px;background:none;text-align:left}
+#last:disabled{opacity:1;cursor:default}
+.sheet{position:fixed;inset:0;background:var(--shell);display:flex;flex-direction:column;align-items:stretch;padding:calc(12px + env(safe-area-inset-top)) max(18px,calc(50vw - 212px)) calc(14px + env(safe-area-inset-bottom));gap:12px}
+.sheet .top{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.sheet h2{font:900 24px/1 RubikBlack,Rubik,sans-serif;letter-spacing:-.03em;margin:0}
+.plain{background:none;min-height:44px;padding:0 4px}
+#text{width:100%;height:112px;resize:none;padding:12px;border:3px solid var(--ink);border-radius:0;background:#cbd9b1;color:var(--ink);font:400 21px/1.2 Pixel,monospace;user-select:text;-webkit-user-select:text}
+#text:focus{outline:0}#text::placeholder{color:#4c5f43}
+#save{background:#ffd035;color:#171c20;border-radius:27px;min-height:54px;font-size:18px}#save:disabled{opacity:.5}
+#notes .bezel{flex:1;min-height:0}#notes .lcd{height:100%;padding:6px 14px}
+#items{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
+#items li{display:flex;align-items:flex-start}
+#items .tick{flex:1;min-width:0;display:flex;gap:10px;background:none;color:var(--ink);text-align:left;padding:11px 0;font:400 19px/1.2 Pixel,monospace}
+#items i{flex:none;width:22px;height:22px;border:3px solid var(--ink)}
+#items .done i{background:var(--ink);box-shadow:inset 0 0 0 3px var(--lcd)}
+#items time{flex:none;min-width:42px;font-family:Pixel}#items .tick span{overflow-wrap:anywhere}#items .done span{text-decoration:line-through}
+#items .x{flex:none;width:44px;height:44px;background:none;color:var(--ink);font:400 24px/1 Pixel}
+#start{justify-content:space-between}
+#start h1{font:900 min(19vw,86px)/.86 RubikBlack,Rubik,sans-serif;letter-spacing:-.05em;margin:0}
+#start p{font-size:17px;line-height:1.3;margin:0}
+#go{background:#ffd035;color:#0b2f2e;border-radius:30px;height:80px;margin-bottom:8px;font:900 27px/1 RubikBlack,Rubik,sans-serif;box-shadow:0 8px 0 color-mix(in srgb,var(--bezel) 55%,transparent)}
+#go:active{transform:translateY(7px);box-shadow:none}
+@media (max-height:700px){.band svg{width:63px;height:80.5px}.ab button{height:66px}body{gap:9px}#word{font-size:44px}.head{min-height:38px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><b>PocketRef</b><button id="tint">Color</button></header>
+<div class="bezel"><div class="lcd px">
+  <div class="head"><span id="word" aria-live="polite">MIX</span><span id="side"><span id="net" role="status">Conectando…</span><span id="hz"></span></span></div>
+  <div class="band" id="band"></div>
+  <div id="says"></div>
+</div></div>
+<div class="ab"><button id="mix" aria-pressed="true">MIX</button><button id="ref" aria-pressed="false">REF</button></div>
+<div class="row" id="seekrow"><label for="seek">REF desde</label><input id="seek" type="range" min="0" max="1" step="0.001" value="0"><span id="at">0:00</span></div>
+<div class="ranges" id="ranges" role="group" aria-label="Escuchar un rango"></div>
+<div class="write"><button id="write">Escribir una nota</button><button id="mono" aria-pressed="false">Mono</button></div>
+<button id="last"><span></span><b></b></button>
+<div class="sheet" id="compose" role="dialog" aria-label="Nota nueva" hidden>
+  <div class="top"><h2 id="when"></h2><button class="plain" id="cancel">Cancelar</button></div>
+  <textarea id="text" maxlength="280" aria-label="Nota" placeholder="El 808 se come la voz"></textarea>
+  <button id="save">Guardar nota</button>
+</div>
+<div class="sheet" id="notes" role="dialog" aria-label="Notas" hidden>
+  <div class="top"><h2>Notas</h2><button class="plain" id="close">Volver</button></div>
+  <div class="bezel"><div class="lcd"><ul id="items"></ul></div></div>
+</div>
+<div class="sheet" id="start">
+  <h1>Pocket<br>Ref</h1>
+  <div class="bezel"><div class="lcd px"><div class="band play" id="intro"></div></div></div>
+  <p>Subí el volumen del celu y dejá esta pantalla abierta mientras escuchás.</p>
+  <button id="go">Escuchar</button>
+</div>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const SPRITES = [[[32772,16392,65532,65538,67650,77874,65538,77874,77874,65538,67458,198723,196611,67458,67650,70434,70434,67650,67458,65538,65532,12336,28728],[32772,16392,65532,65538,65538,65538,77874,77874,65538,67650,67458,196611,196611,67458,67650,70434,70434,67650,67458,65538,65532,12336,28728],[32772,16392,65532,65538,65538,77874,84042,65538,200643,198531,65538,65538,65538,67458,67650,70434,70434,67650,67458,65538,65532,12336,28728]],[[4032,13488,19272,34884,36900,39012,32772,33540,33924,16392,16368,8208,16368,4128,61500,36900,4896,2112,2112,2112,4032,3264,7392],[4032,13488,19272,32772,39012,39012,32772,33924,33540,16392,16368,8208,16368,4128,61500,36900,4896,2112,2112,2112,4032,3264,7392],[4032,13488,19272,39012,42132,32772,34692,34692,33540,16392,16368,8208,16368,36900,61500,4128,4896,2112,2112,2112,4032,3264,7392]],[[0,0,0,8160,24600,36804,77874,81930,245775,247887,252015,245775,246543,246927,245775,245775,16392,8208,8160,2112,2112,2112,7392],[0,0,0,8160,24600,36804,77874,81930,245775,252015,252015,245775,246927,246543,245775,245775,16392,8208,8160,2112,2112,2112,7392],[0,0,0,8160,24600,36804,77874,81930,245775,252015,255135,245775,247695,246543,245775,245775,16392,8208,8160,2112,2112,2112,7392]]];
+const THEMES = [['#20b3a4','#0b2f2e','#0b2f2e','#8fdcd3'],['#ff94bd','#3d1230','#3d1230','#ffd0e2'],['#a994ff','#231650','#231650','#d6ccff'],['#a9d64a','#22330c','#22330c','#d9f0a3'],['#4b555e','#ffffff','#171c20','#c3ccd3']];
+const RANGES = [['Todo',''],['Sub','20 a 60 Hz'],['Graves','60 a 250 Hz'],['Medios bajos','250 a 500 Hz'],['Medios','500 Hz a 2 kHz'],['Presencia','2 a 6 kHz'],['Brillo','6 a 20 kHz']];
+const TAGS = ['Bajo','Voz','Brillo'], BEAT = ['1.8s','1.1s','.6s'];
+[['Pixel','pixel'],['Rubik','rubik'],['RubikBlack','rubikblack']].forEach(([n, f]) =>
+  new FontFace(n, 'url(/' + f + '.woff2' + location.search + ')', n === 'Pixel' ? { sizeAdjust: '115%' } : {}).load().then(x => document.fonts.add(x)).catch(() => {}));
+const art = SPRITES.map(m => m.map(rows => { let d = ''; rows.forEach((v, y) => { for (let x = 0; x < 18; x++) if (v >> (17 - x) & 1) d += 'M' + x + ' ' + y + 'h1v1h-1z'; }); return d; }));
+const sprite = '<svg viewBox="0 0 18 23" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor"/></svg>';
+let flash = '', flashAt = 0;
+const TAPS = 16, PH = 256, RING = 1 << 18, MASK = RING - 1;
+const table = new Float32Array((PH + 1) * TAPS);           // sinc con ventana, para corregir deriva sin perder agudos
+for (let p = 0; p <= PH; p++) { let sum = 0;
+  for (let k = 0; k < TAPS; k++) { const x = k - (TAPS / 2 - 1) - p / PH, s = x === 0 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x);
+    const w = .5 + .5 * Math.cos(Math.PI * x / (TAPS / 2)); table[p * TAPS + k] = s * Math.max(0, w); sum += table[p * TAPS + k]; }
+  for (let k = 0; k < TAPS; k++) table[p * TAPS + k] /= sum; }
+const L = new Float32Array(RING), R = new Float32Array(RING), SRC = new Uint8Array(RING);
+let wr = 0, rd = 0, frac = 0, rate = 48000, playing = false, gain = 0, smooth = 0, target = .12, heard = false, lastUnder = 0;
+let online = false, ctx, node, ws, st = {}, lock, seeking = false, retry = 300;
+const stats = window.__pr = { under: 0, skips: 0, packets: 0, lost: 0, fill: 0, out: null, get target() { return target }, get heard() { return heard } };
+let nextSeq = -1, stAt = 0, notes = [], draft = null;
+
+function pull(e) {
+  const oL = e.outputBuffer.getChannelData(0), oR = e.outputBuffer.getChannelData(1), n = oL.length;
+  const base = rate / ctx.sampleRate, fill = (wr - rd) / rate;
+  stats.fill = fill;
+  if (!playing) { if (fill >= target) { playing = true; smooth = fill; gain = 0; } else { oL.fill(0); oR.fill(0); return; } }
+  if (fill > target + .5) { rd = wr - Math.floor(target * rate); smooth = target; gain = 0; stats.skips++; }
+  smooth += (fill - smooth) * .04;
+  const err = smooth - target;
+  const ratio = base * (1 + (Math.abs(err) < .012 ? 0 : Math.max(-.003, Math.min(.003, err * .04))));
+  const up = 1 / (.006 * ctx.sampleRate), tail = Math.ceil(n * ratio) + TAPS;
+  const dry = wr - rd < tail;                               // se está por vaciar: bajar con fade, no con click
+  for (let i = 0; i < n; i++) {
+    if (wr - rd <= TAPS) { oL[i] = oR[i] = 0; gain = 0; continue; }
+    gain = dry ? Math.max(0, gain - up) : Math.min(1, gain + up);
+    const pf = frac * PH, p = pf | 0, a = pf - p, o = p * TAPS; let l = 0, r = 0;
+    for (let k = 0; k < TAPS; k++) { const c = table[o + k] + (table[o + TAPS + k] - table[o + k]) * a, j = (rd + k) & MASK; l += L[j] * c; r += R[j] * c; }
+    oL[i] = l * gain; oR[i] = r * gain;
+    frac += ratio; const s = frac | 0; rd += s; frac -= s;
+  }
+  if (dry) { playing = false; const t = performance.now(); if (t - lastUnder < 20000) { target = Math.min(.45, target + .04); stats.under++; } lastUnder = t; }
+  const h = !!SRC[rd & MASK]; if (h !== heard) { heard = h; paint(); }
+  if (stats.out) stats.out.push(Float32Array.from(oL));
+}
+
+function onAudio(buf) {
+  const h = new Uint32Array(buf, 0, 4); if (h[0] !== 0x31465250) return;
+  const n = h[2] & 0x7fffffff, ref = h[2] >>> 31, d = new Float32Array(buf, 16, n * 2);
+  if (h[1] !== rate) { rate = h[1]; rd = wr; playing = false; }
+  if (nextSeq >= 0 && h[3] !== nextSeq) stats.lost++; nextSeq = h[3] + 1; stats.packets++;
+  for (let i = 0; i < n; i++) { const j = (wr + i) & MASK; L[j] = d[2 * i]; R[j] = d[2 * i + 1]; SRC[j] = ref; }
+  wr += n; if (wr - rd > RING - 4096) rd = wr - Math.floor(target * rate);
+}
+
+const mmss = s => s < 0 ? '–' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+
+const set = (e, k, v) => { if (e[k] !== v) e[k] = v; };   // no tocar el DOM si no cambió: el audio corre en este hilo
+function paint() {
+  const has = !!st.hasRef, th = THEMES[st.tint || 0], r = st.range || 0;
+  if (paint.tint !== st.tint) {
+    paint.tint = st.tint; const c = document.documentElement.style;
+    ['--shell', '--text', '--bezel', '--key'].forEach((k, n) => c.setProperty(k, th[n]));
+    document.querySelector('meta[name=theme-color]').content = th[0];
+  }
+  set($('word'), 'textContent', heard ? 'REF' : 'MIX');
+  set($('hz'), 'textContent', online ? RANGES[r][1] : ''); $('net').hidden = online;
+  $('mix').classList.toggle('on', !st.ref); $('ref').classList.toggle('on', !!st.ref);
+  $('mix').setAttribute('aria-pressed', !st.ref); $('ref').setAttribute('aria-pressed', !!st.ref);
+  $('ref').disabled = !has; $('seekrow').hidden = !has;
+  $('mono').setAttribute('aria-pressed', !!st.mono);
+  if (!seeking && has) $('seek').value = st.refStart;
+  set($('at'), 'textContent', mmss($('seek').value * (st.refSeconds || 0)));
+  const now = performance.now();
+  set($('says'), 'textContent', now - flashAt < 1200 ? flash : !has && st.mixLufs > -70 && !r ? 'Cargá una REF en el plugin para comparar' : st.limited && heard ? 'La REF no llega al nivel de tu mezcla' : st.says || '');
+  $('band').classList.toggle('play', !!st.playing || heard);
+  [...$('band').children].forEach((b, n) => {
+    const m = st.mood ? st.mood[n] : 1;
+    if (b.mood !== m) { b.mood = m; b.querySelector('path').setAttribute('d', art[n][m]); b.style.setProperty('--beat', BEAT[m]); }
+    b.classList.toggle('hit', now - flashAt < 500 && flash === 'Anotado: ' + TAGS[n].toLowerCase());
+  });
+  [...$('ranges').children].forEach((b, n) => { b.classList.toggle('on', n === r); b.setAttribute('aria-pressed', n === r); });
+}
+
+// Minuto de la canción que está sonando ahora en el celu (descuenta el retardo).
+function heardTime() {
+  if (!(st.time >= 0)) return -1;
+  if (!st.playing) return st.time;
+  const lag = stats.fill + (ctx ? 1024 / ctx.sampleRate + (ctx.outputLatency || 0) : 0);
+  return Math.max(0, st.time + Math.min(.4, (performance.now() - stAt) / 1000) - lag);
+}
+
+function paintNotes() {
+  const open = notes.filter(n => !n.done).length, l = $('last').children;
+  l[0].textContent = !notes.length ? 'Tocá a la banda para anotar' : open ? open + (open === 1 ? ' nota pendiente' : ' notas pendientes') : 'Todo resuelto';
+  l[1].textContent = notes.length ? 'Ver notas' : '';
+  $('last').disabled = !notes.length;
+  if (!notes.length) $('notes').hidden = true;
+  $('items').replaceChildren(...notes.map(n => {
+    const li = document.createElement('li'), t = document.createElement('button'), x = document.createElement('button');
+    const mk = (tag, s) => { const e = document.createElement(tag); e.textContent = s; return e; };
+    t.className = 'tick' + (n.done ? ' done' : ''); t.setAttribute('role', 'checkbox'); t.setAttribute('aria-checked', n.done);
+    t.append(mk('i', ''), mk('time', mmss(n.time)), mk('span', n.text + (n.ref ? ' (en la REF)' : '')));
+    t.onclick = () => send({ t: 'done', id: n.id, v: !n.done });
+    x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Borrar nota'); x.onclick = () => send({ t: 'del', id: n.id });
+    li.append(t, x); return li;
+  }));
+}
+
+function connect() {
+  ws = new WebSocket('ws://' + location.host + '/ws' + location.search);
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { online = true; retry = 300; nextSeq = -1; };
+  ws.onmessage = e => { if (typeof e.data === 'string') { const m = JSON.parse(e.data); if (m.notes) { notes = m.notes; paintNotes(); } else { st = m; stAt = performance.now(); paint(); } } else if (ctx) onAudio(e.data); };
+  ws.onclose = () => { online = false; $('net').textContent = 'Reconectando…'; paint(); setTimeout(connect, retry); retry = Math.min(3000, retry * 1.6); };
+}
+
+async function wake() { try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch (_) {} }
+
+$('go').onclick = () => {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
+  const AC = window.AudioContext || window.webkitAudioContext;
+  try { ctx = new AC({ sampleRate: rate, latencyHint: 'interactive' }); } catch (_) { ctx = new AC(); }
+  node = ctx.createScriptProcessor(1024, 0, 2);             // AudioWorklet no existe en http:// de red local
+  node.onaudioprocess = pull; node.connect(ctx.destination); ctx.resume(); wake();
+  $('start').hidden = true;
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) { ctx.resume(); wake(); rd = Math.max(rd, wr - Math.floor(target * rate)); } });
+document.addEventListener('pointerdown', () => { if (ctx && ctx.state !== 'running') ctx.resume(); });
+$('mix').onclick = () => send({ t: 'ref', v: false });
+$('ref').onclick = () => { if (st.hasRef) send({ t: 'ref', v: true }); };
+$('tint').onclick = () => send({ t: 'tint', v: ((st.tint || 0) + 1) % 5 });
+RANGES.forEach(([n], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => send({ t: 'range', v: i }); $('ranges').append(b); });
+TAGS.forEach((t, n) => {
+  const b = document.createElement('button'); b.innerHTML = sprite + '<span></span>'; b.lastChild.textContent = t;
+  b.setAttribute('aria-label', 'Anotar ' + t.toLowerCase());
+  b.onclick = () => { if (ws.readyState !== 1) return; send({ t: 'note', text: t, time: heardTime(), ref: heard }); flash = 'Anotado: ' + t.toLowerCase(); flashAt = performance.now(); paint(); };
+  $('band').append(b);
+  const o = b.cloneNode(true); o.tabIndex = -1; o.lastChild.remove(); o.querySelector('path').setAttribute('d', art[n][2]); o.style.setProperty('--beat', ['.6s', '.75s', '.9s'][n]); $('intro').append(o);
+});
+$('mono').onclick = () => send({ t: 'mono', v: !st.mono });
+$('seek').oninput = () => { seeking = true; $('at').textContent = mmss($('seek').value * (st.refSeconds || 0)); };
+$('seek').onchange = () => { send({ t: 'start', v: +$('seek').value }); setTimeout(() => seeking = false, 400); };
+$('write').onclick = () => {
+  draft = { time: heardTime(), ref: heard };                // el minuto se fija al abrir, no al guardar
+  $('when').textContent = (draft.time < 0 ? 'Nota nueva' : 'Nota en ' + mmss(draft.time)) + (heard ? ' (REF)' : '');
+  $('compose').hidden = false; $('save').disabled = !$('text').value.trim(); $('text').focus();
+};
+$('text').oninput = () => { $('save').disabled = !$('text').value.trim(); };
+$('text').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('save').click(); } };
+$('cancel').onclick = () => { $('text').value = ''; $('text').blur(); $('compose').hidden = true; };
+$('save').onclick = () => {
+  const text = $('text').value.trim(); if (!text) return;
+  if (ws.readyState !== 1) { $('save').textContent = 'Sin conexión. Probá de nuevo'; setTimeout(() => $('save').textContent = 'Guardar nota', 1800); return; }
+  send({ t: 'note', text, ...draft }); $('cancel').onclick();
+};
+$('last').onclick = () => { $('notes').hidden = false; };
+$('close').onclick = () => { $('notes').hidden = true; };
+paintNotes(); paint(); connect();
+})();
+</script>
+</body>
+</html>
