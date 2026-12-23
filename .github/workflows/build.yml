@@ -50,7 +50,7 @@ jobs:
       - name: Validar con pluginval
         run: |
           curl -sfLo pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
-          unzip -q pv.zip
+          7z x -y pv.zip
           ./pluginval.exe --strictness-level 8 --validate-in-process --skip-gui-tests --validate "$(cygpath -w "$PWD/build/PocketRef_artefacts/Release/VST3/PocketRef.vst3")"
       - name: Empaquetar
         run: |
