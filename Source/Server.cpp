@@ -133,6 +133,7 @@ void PocketServer::run()
 
 void PocketServer::pump()
 {
+    if (paused) return;
     for (;;)
     {
         bool onRef = false;
@@ -193,6 +194,8 @@ void PocketServer::Client::handle (const juce::String& text)
     if (t == "ref")         p.listenRef = (bool) v["v"];
     else if (t == "mono")   p.mono = (bool) v["v"];
     else if (t == "range")  p.range = juce::jlimit (0, numRanges - 1, (int) v["v"]);
+    else if (t == "plat")   p.platform = juce::jlimit (0, numPlatforms - 1, (int) v["v"]);
+    else if (t == "who")    p.who = juce::jlimit (0, 4, (int) v["v"]);
     else if (t == "tint")   p.tint = juce::jlimit (0, 4, (int) v["v"]);
     else if (t == "start")  { const double s = v["v"]; if (std::isfinite (s)) p.refStart = (float) juce::jlimit (0.0, 1.0, s); }
     else if (t == "note")   p.addNote (v["text"].toString(), (double) v["time"], (bool) v["ref"]);

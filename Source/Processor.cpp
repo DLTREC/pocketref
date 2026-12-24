@@ -33,10 +33,10 @@ void PocketRefProcessor::prepareToPlay (double sr, int block)
     mixMeter.prepare (sr, 300);                    // últimos 30 s con señal
     mixLufs = -100.0f;
     xfade.reset (sr, 0.008);    xfade.setCurrentAndTargetValue (listenRef ? 1.0f : 0.0f);
-    monoAmt.reset (sr, 0.02);   monoAmt.setCurrentAndTargetValue (mono ? 1.0f : 0.0f);
+    mixGain.reset (sr, 0.25);   mixGain.setCurrentAndTargetValue (1.0f);
     muteGain.reset (sr, 0.02);  muteGain.setCurrentAndTargetValue (1.0f);
     refGain.reset (sr, 0.25);   refGain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (refGainDb.load()));
-    rangeNow = range; rangeFilter.set (sr, rangeNow); rangeFade = 1.0f;
+    lufsTotal = -100.0f; peakTotal = 0; holdL = 0; holdR = 0;
     sLL = sRR = sLR = mLL = mMid = 0; peakL = 0; peakR = 0; lufsShort = -100.0f;
     scratch.setSize (2, juce::jmax (block, 64));
 
@@ -71,6 +71,9 @@ void PocketRefProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     mixMeter.process (inL, inR, total);
     mixLufs = mixMeter.get();
     lufsShort = mixMeter.getShort();
+    if (restartMeasure.exchange (false)) { mixMeter.resetIntegrated(); peakTotal = 0; }
+    lufsTotal = mixMeter.getIntegrated();
+    const int plat = platform.load();
 
     {
         const double sr = streamRate.load();
@@ -87,6 +90,13 @@ void PocketRefProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         }
         if (pl >= 1.0f || pr >= 1.0f) clipped = true;
         peakL = pl; peakR = pr;
+        peakTotal = juce::jmax (peakTotal.load(), pl, pr);
+        auto hold = [total, sr, fall] (std::atomic<float>& h, int& left, float p)
+        {
+            if (p >= h.load()) { h = p; left = (int) (1.5 * sr); }
+            else if ((left -= total) <= 0) h = h.load() * fall;
+        };
+        hold (holdL, holdCountL, pl); hold (holdR, holdCountR, pr);
         const double den = std::sqrt (sLL * sRR);
         correlation = den > 1.0e-10 ? (float) juce::jlimit (-1.0, 1.0, sLR / den) : 0.0f;
         monoLoss = mLL > 1.0e-9 ? (float) juce::jmax (-40.0, 10.0 * std::log10 (mMid / mLL + 1.0e-6)) : 0.0f;
@@ -120,13 +130,14 @@ void PocketRefProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
                 limited = db > room;
                 db = juce::jlimit (-40.0f, juce::jmax (-40.0f, room), db);
             }
+            if (plat > 0) { db = platformGainDb (plat, reference->lufs, juce::Decibels::gainToDecibels (reference->peak, -100.0f)); limited = false; }
             refGainDb = db; gainLimited = limited;
             refGain.setTargetValue (juce::Decibels::decibelsToGain (db));
         }
 
         const bool useRef = wantRef && have;
         xfade.setTargetValue (useRef ? 1.0f : 0.0f);
-        monoAmt.setTargetValue (mono ? 1.0f : 0.0f);
+        mixGain.setTargetValue (juce::Decibels::decibelsToGain (platformGainDb (plat, lufsTotal, juce::Decibels::gainToDecibels (peakTotal.load(), -100.0f))));
 
         if (have)
         {
@@ -138,9 +149,6 @@ void PocketRefProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         }
         wasRef = useRef;
 
-        const int wantRange = range.load();
-        const float fadeStep = (float) (1.0 / (0.005 * streamRate.load()));
-
         int done = 0;
         while (done < total)
         {
@@ -149,8 +157,8 @@ void PocketRefProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
             auto* sr = scratch.getWritePointer (1);
             for (int i = 0; i < n; ++i)
             {
-                const float x = xfade.getNextValue(), g = refGain.getNextValue(), m = monoAmt.getNextValue();
-                float l = inL[done + i] * (1.0f - x), r = inR[done + i] * (1.0f - x);
+                const float x = xfade.getNextValue(), g = refGain.getNextValue(), mg = mixGain.getNextValue();
+                float l = inL[done + i] * mg * (1.0f - x), r = inR[done + i] * mg * (1.0f - x);
                 if (have && x > 0.0f)
                 {
                     const auto len = (juce::int64) reference->audio.getNumSamples();
@@ -158,19 +166,8 @@ void PocketRefProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
                     r += reference->audio.getSample (1, (int) refPos) * g * x;
                     if (++refPos >= len) refPos = 0;
                 }
-                // Rango: baja en 5 ms, cambia el filtro y vuelve a subir. Sin clicks.
-                if (rangeNow != wantRange)
-                {
-                    rangeFade -= fadeStep;
-                    if (rangeFade <= 0.0f) { rangeFade = 0.0f; rangeNow = wantRange; rangeFilter.set (streamRate.load(), rangeNow); }
-                }
-                else if (rangeFade < 1.0f) rangeFade = juce::jmin (1.0f, rangeFade + fadeStep);
-                if (rangeFilter.active()) { l = rangeFilter.run (0, l); r = rangeFilter.run (1, r); }
-                if (rangeFade < 1.0f) { l *= rangeFade; r *= rangeFade; }
-
-                const float mid = 0.5f * (l + r);
-                sl[i] = l + (mid - l) * m;
-                sr[i] = r + (mid - r) * m;
+                sl[i] = l;
+                sr[i] = r;
             }
 
             if (streaming && fifo.getFreeSpace() >= n)
@@ -193,12 +190,76 @@ void PocketRefProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
 
 int PocketRefProcessor::pullStream (float* out, int maxFrames, bool& onRef)
 {
-    const auto r = fifo.read (juce::jmin (maxFrames, fifo.getNumReady()));
-    const size_t a = (size_t) r.blockSize1 * 2, b = (size_t) r.blockSize2 * 2;
-    if (a) std::memcpy (out, fifoData.data() + (size_t) r.startIndex1 * 2, a * sizeof (float));
-    if (b) std::memcpy (out + a, fifoData.data() + (size_t) r.startIndex2 * 2, b * sizeof (float));
-    onRef = streamOnRef;
-    return r.blockSize1 + r.blockSize2;
+    auto& c = chain;
+    if (c.outPos >= c.out.size())
+    {
+        // Junta un bloque de 1024 y lo pasa por la cadena de escucha.
+        const auto r = fifo.read (juce::jmin (CodecSim::N - c.fill, fifo.getNumReady()));
+        auto take = [&] (int start, int n)
+        {
+            for (int i = 0; i < n; ++i, ++c.fill)
+            { c.in[0][(size_t) c.fill] = fifoData[(size_t) (start + i) * 2]; c.in[1][(size_t) c.fill] = fifoData[(size_t) (start + i) * 2 + 1]; }
+        };
+        take (r.startIndex1, r.blockSize1); take (r.startIndex2, r.blockSize2);
+        if (c.fill < CodecSim::N) return 0;
+        c.f2 = c.f1; c.f1 = c.f0; c.f0 = streamOnRef;
+        runChain();
+        c.fill = 0; c.outPos = 0; c.outRef = c.f2;
+    }
+    const int n = juce::jmin (maxFrames, (int) (c.out.size() - c.outPos) / 2);
+    std::copy_n (c.out.begin() + (std::ptrdiff_t) c.outPos, n * 2, out);
+    c.outPos += (size_t) n * 2;
+    onRef = c.outRef;
+    return n;
+}
+
+void PocketRefProcessor::runChain()
+{
+    auto& c = chain;
+    constexpr int N = CodecSim::N;
+    const double sr = streamRate.load();
+    if (sr != c.sr) { c.sr = sr; c.loaded = 0; c.warm = 0; c.blend = 0; c.filter.set (sr, c.range); }
+    c.out.resize ((size_t) N * 2);
+
+    // Compresión: para cambiar de plataforma vuelve a la señal limpia, carga la otra y entra de nuevo.
+    int want = platform.load();
+    if (platforms[want].kbps <= 0) want = 0;
+    if (want != c.loaded && c.blend <= 0.0f)
+    {
+        c.loaded = want; c.warm = 0;
+        if (want > 0) { c.codec.set (sr, platforms[want].kbps, platforms[want].lowpass); c.codec.reset(); }
+    }
+    if (c.loaded > 0)
+    {
+        const float* in[2] = { c.in[0].data(), c.in[1].data() }; float* o[2] = { c.coded[0].data(), c.coded[1].data() };
+        c.codec.process (in, o);
+        ++c.warm;
+    }
+    const float goal = c.loaded > 0 && c.loaded == want && c.warm > 4 ? 1.0f : 0.0f, step = 1.0f / N;
+
+    const int wantRange = range.load();
+    const float fadeStep = (float) (1.0 / (0.005 * sr)), monoGoal = mono ? 1.0f : 0.0f, monoStep = (float) (1.0 / (0.02 * sr));
+    for (size_t i = 0; i < (size_t) N; ++i)
+    {
+        c.blend = goal > c.blend ? juce::jmin (goal, c.blend + step) : juce::jmax (goal, c.blend - step);
+        float l = c.d2[0][i], r = c.d2[1][i];
+        if (c.blend > 0.0f) { l += (c.coded[0][i] - l) * c.blend; r += (c.coded[1][i] - r) * c.blend; }
+
+        // Rango: baja en 5 ms, cambia el filtro y vuelve a subir. Sin clicks.
+        if (c.range != wantRange)
+        {
+            c.fade -= fadeStep;
+            if (c.fade <= 0.0f) { c.fade = 0.0f; c.range = wantRange; c.filter.set (sr, c.range); }
+        }
+        else if (c.fade < 1.0f) c.fade = juce::jmin (1.0f, c.fade + fadeStep);
+        if (c.filter.active()) { l = c.filter.run (0, l); r = c.filter.run (1, r); }
+        if (c.fade < 1.0f) { l *= c.fade; r *= c.fade; }
+
+        c.mono = monoGoal > c.mono ? juce::jmin (monoGoal, c.mono + monoStep) : juce::jmax (monoGoal, c.mono - monoStep);
+        const float mid = 0.5f * (l + r);
+        c.out[i * 2] = l + (mid - l) * c.mono; c.out[i * 2 + 1] = r + (mid - r) * c.mono;
+    }
+    c.d2 = c.d1; c.d1 = c.in;
 }
 
 void PocketRefProcessor::loadReference (const juce::File& f)
@@ -329,7 +390,7 @@ juce::String PocketRefProcessor::notesAsText() const
 {
     juce::String s;
     for (auto& n : getNotes())
-        s << (n.done ? "[x] " : "[ ] ") << clock (n.time) << "  " << n.text << (n.onRef ? " (en la REF)" : "") << "\n";
+        s << (n.done ? "[x] " : "[ ] ") << clock (n.time) << "  " << n.text << (n.onRef ? " (en la referencia)" : "") << "\n";
     return s;
 }
 
@@ -371,11 +432,15 @@ juce::String PocketRefProcessor::stateJson() const
     o->setProperty ("range", range.load());
     o->setProperty ("tint", tint.load());
     const auto vw = getView();
-    juce::Array<juce::var> mood;
-    for (auto m : vw.mood) mood.add (m);
-    o->setProperty ("mood", mood);
+    o->setProperty ("mood", vw.mood);
     o->setProperty ("says", vw.says);
-    o->setProperty ("time", hostTime.load());
+    o->setProperty ("detail", vw.detail);
+    o->setProperty ("who", who.load());
+    o->setProperty ("plat", platform.load());
+    o->setProperty ("platInfo", platformInfo());
+    // La cadena de escucha atrasa dos bloques: el minuto que ve el celu ya lo descuenta.
+    const double t = hostTime.load();
+    o->setProperty ("time", t >= 0.0 && hostPlaying ? juce::jmax (0.0, t - CodecSim::delay / streamRate.load()) : t);
     o->setProperty ("playing", hostPlaying.load());
     return juce::JSON::toString (v, true);
 }
@@ -396,7 +461,8 @@ void PocketRefProcessor::getStateInformation (juce::MemoryBlock& mb)
     x.setAttribute ("start", refStart.load());
     x.setAttribute ("mono", mono.load());
     x.setAttribute ("tint", tint.load());
-    // MIX/REF, el rango y el mute no se guardan: una sesión siempre abre sonando normal.
+    x.setAttribute ("who", who.load());
+    // MIX/REF, la plataforma, el rango y el mute no se guardan: una sesión siempre abre sonando normal.
     copyXmlToBinary (x, mb);
 }
 
@@ -407,6 +473,7 @@ void PocketRefProcessor::setStateInformation (const void* d, int n)
     refStart = juce::jlimit (0.0f, 1.0f, (float) x->getDoubleAttribute ("start"));
     mono = x->getBoolAttribute ("mono");
     tint = juce::jlimit (0, 4, x->getIntAttribute ("tint"));
+    who = juce::jlimit (0, 4, x->getIntAttribute ("who"));
     {
         const juce::ScopedLock sl (dataLock);
         notes.clear();
@@ -421,19 +488,10 @@ void PocketRefProcessor::setStateInformation (const void* d, int n)
     if (juce::File::isAbsolutePath (path)) loadReference (juce::File (path));
 }
 
-// Nivel de graves audibles, presencia y brillo contra los medios, en dB.
-std::array<float, 3> PocketRefProcessor::balance (const SpectrumCalc::Power& p, double sr)
-{
-    const float mid = SpectrumCalc::db (SpectrumCalc::band (p, sr, 500, 2000));
-    return { SpectrumCalc::db (SpectrumCalc::band (p, sr, 100, 300)) - mid,
-             SpectrumCalc::db (SpectrumCalc::band (p, sr, 2000, 6000)) - mid,
-             SpectrumCalc::db (SpectrumCalc::band (p, sr, 6000, 16000)) - mid };
-}
-
 void PocketRefProcessor::analyse()
 {
     const double sr = streamRate.load();
-    if (std::abs (sr - anRate) > 0.5) { anRate = sr; fastAvg.clear(); slowAvg.clear(); slowSeconds = 0; anNew = 0; }
+    if (std::abs (sr - anRate) > 0.5) { anRate = sr; fastAvg.clear(); slowAvg.clear(); difAvg.clear(); slowSeconds = 0; anNew = 0; }
 
     constexpr int hop = 2048, N = SpectrumCalc::size;
     while (anFifo.getNumReady() > 0)
@@ -456,14 +514,15 @@ void PocketRefProcessor::analyse()
 
         calc.run ([this] (int i, float& l, float& rr) { const auto k = (size_t) ((anPos + i) % N) * 2; l = anRing[k]; rr = anRing[k + 1]; }, now);
         double tot = 0; for (auto v : now) tot += v;
-        if (fastAvg.empty()) { fastAvg = now; slowAvg = now; }
+        if (fastAvg.empty()) { fastAvg = now; slowAvg = now; difAvg = now; }
         const double dt = hop / sr, a = 1.0 - std::exp (-dt / 0.7), b = 1.0 - std::exp (-dt / 8.0);
         for (size_t k = 0; k < now.size(); ++k) fastAvg[k] += (now[k] - fastAvg[k]) * a;
         if (tot > 1.0e-6)                                           // las pausas no cambian el humor
         {
             // Al principio promedia parejo, después olvida de a poco.
             const double g = juce::jmax (b, dt / (slowSeconds + dt));
-            for (size_t k = 0; k < now.size(); ++k) slowAvg[k] += (now[k] - slowAvg[k]) * g;
+            const double q = juce::jmax (1.0 - std::exp (-dt / 3.0), dt / (slowSeconds + dt));
+            for (size_t k = 0; k < now.size(); ++k) { slowAvg[k] += (now[k] - slowAvg[k]) * g; difAvg[k] += (now[k] - difAvg[k]) * q; }
             slowSeconds += dt;
         }
     }
@@ -484,32 +543,73 @@ void PocketRefProcessor::analyse()
     if (v.hasMix) curve (fastAvg, mixL, v.mix); else v.mix.fill (0);
     if (v.hasRef) curve (refPower, refL, v.ref); else v.ref.fill (0);
 
-    const bool onRef = streamOnRef.load();
-    if (onRef) { v.mood = { 2, 2, 2 }; v.says = u8 ("Así suena la REF"); }
-    else if (! v.hasMix) { v.mood = { 1, 1, 1 }; v.says = u8 ("Dale play a tu mezcla"); }
-    else
+    // Diferencia tonal: se descuenta el promedio, para comparar color y no volumen.
+    auto compare = [sr, this] (const SpectrumCalc::Power& p, std::array<float, SpectrumCalc::bars>& out)
     {
-        // Sin REF compara con un balance general de referencia, más tolerante.
-        const auto m = balance (slowAvg, sr);
-        const auto t = v.hasRef ? balance (refPower, sr) : std::array<float, 3> { 3.0f, -3.5f, -9.0f };
-        const float low = v.hasRef ? 4.0f : 7.0f, good = v.hasRef ? 2.0f : 4.0f;
-        static const char* const less[3] = { "Bafi no siente el bajo", "A Mica no se la escucha", "A Auri le falta brillo" };
-        static const char* const more[3] = { "Bafi está pasado de graves", "Mica está muy al frente", "A Auri le pinchan los oídos" };
-        int worst = -1; float worstBy = 0;
-        for (size_t i = 0; i < 3; ++i)
+        float mean = 0; int n = 0;
+        for (int i = 0; i < SpectrumCalc::bars; ++i)
         {
-            const float d = m[i] - t[i], e = std::abs (d);
-            const float stay = 0.7f;                                // para que no parpadee en el borde
-            int& mood = v.mood[i];
-            if (e > low + (mood == 0 ? -stay : stay))        mood = 0;
-            else if (e < good + (mood == 2 ? stay : -stay))  mood = 2;
-            else                                             mood = 1;
-            if (mood == 0 && e > worstBy) { worst = (int) i; worstBy = e; v.says = u8 (d < 0 ? less[i] : more[i]); }
+            const double lo = SpectrumCalc::barHz (i), hi = SpectrumCalc::barHz (i + 1);
+            const float a = SpectrumCalc::db (SpectrumCalc::band (p, sr, lo, hi)), b = SpectrumCalc::db (SpectrumCalc::band (refPower, sr, lo, hi));
+            out[(size_t) i] = a < -90.0f && b < -90.0f ? 0.0f : a - b;
+            if (lo > 100 && hi < 10000) { mean += out[(size_t) i]; ++n; }
         }
-        if (worst < 0) v.says = v.mood == std::array<int, 3> { 2, 2, 2 } ? u8 ("La banda suena completa") : u8 ("La banda viene bien");
+        mean /= (float) n;
+        auto raw = out;
+        for (int i = 0; i < SpectrumCalc::bars; ++i)
+        {
+            auto at = [&] (int k) { return raw[(size_t) juce::jlimit (0, SpectrumCalc::bars - 1, k)] - mean; };
+            out[(size_t) i] = juce::jlimit (-18.0f, 18.0f, 0.25f * at (i - 1) + 0.5f * at (i) + 0.25f * at (i + 1));
+        }
+    };
+    if (v.hasMix && v.hasRef) compare (difAvg, v.dif); else v.dif.fill (0);
+
+    if (streamOnRef.load()) { v.mood = 2; v.says = u8 ("Así tiene que llegar"); v.detail = u8 ("Es tu tema de referencia"); lastJudge = 0; }
+    else if (! v.hasRef)    { v.mood = 1; v.says = u8 ("Cargá una referencia"); v.detail = u8 ("Y te digo qué le sobra o le falta"); lastJudge = 0; }
+    else if (! v.hasMix)    { v.mood = 1; v.says = u8 ("Dale play a tu mezcla"); v.detail = u8 ("Necesito escuchar unos segundos"); lastJudge = 0; }
+    else if (const auto t = juce::Time::getMillisecondCounter(); lastJudge == 0 || t - lastJudge > 1500)
+    {
+        lastJudge = t;
+        std::array<float, SpectrumCalc::bars> d {};
+        compare (slowAvg, d);
+        int top = -1; float best = 0;
+        for (int i = 0; i < SpectrumCalc::bars; ++i)
+        {
+            const double hz = SpectrumCalc::barHz (i);
+            if (hz < 45 || hz > 14000) continue;
+            const float e = std::abs (d[(size_t) i]) * (hz < 60 ? 0.8f : 1.0f) + (std::abs (i - worstBar) <= 2 ? 0.8f : 0.0f);      // no salta entre dos problemas parejos
+            if (e > best) { best = e; top = i; }
+        }
+        worstBar = top;
+        const float x = top >= 0 ? d[(size_t) top] : 0.0f, e = std::abs (x);
+        v.mood = e > (v.mood == 0 ? 4.5f : 5.0f) ? 0 : e < (v.mood == 2 ? 3.3f : 3.0f) ? 2 : 1;
+        if (v.mood == 2) { v.says = u8 ("Suena muy pareja"); v.detail = u8 ("A menos de 3 dB de la referencia en todo el rango"); }
+        else
+        {
+            static const char* const zone[6][2] = { { "Le falta sub", "Tiene mucho sub" }, { "Le faltan graves", "Tiene muchos graves" }, { "Le faltan medios bajos", "Tiene muchos medios bajos" },
+                                                    { "Le faltan medios", "Tiene muchos medios" }, { "Le falta presencia", "Tiene mucha presencia" }, { "Le falta brillo", "Tiene mucho brillo" } };
+            const double hz = SpectrumCalc::barHz (top) * 1.0817;
+            const int z = hz < 60 ? 0 : hz < 250 ? 1 : hz < 500 ? 2 : hz < 2000 ? 3 : hz < 6000 ? 4 : 5;
+            const int nice = hz < 100 ? 5 : hz < 1000 ? 10 : 100, f = juce::roundToInt (hz / nice) * nice;
+            v.says = u8 (zone[z][x < 0 ? 0 : 1]);
+            v.detail = juce::String (juce::roundToInt (e)) + u8 (x < 0 ? " dB menos que la referencia, cerca de " : " dB más que la referencia, cerca de ")
+                     + (f < 1000 ? juce::String (f) + " Hz" : juce::String (f / 1000.0, 1).replaceCharacter ('.', ',') + " kHz");
+        }
     }
-    if (const int r = range.load(); r > 0 && r < numRanges) v.says = u8 (listenRanges[r].tip);
     view = v;
+}
+
+juce::String PocketRefProcessor::platformInfo() const
+{
+    auto u8 = [] (const char* t) { return juce::String::fromUTF8 (t); };
+    const int p = platform.load();
+    if (p == 0) return u8 ("Sin cambios: tu mezcla como sale del DAW");
+    const float l = lufsTotal.load();
+    if (l <= -70.0f) return u8 ("Dale play para medir tu mezcla");
+    const float g = platformGainDb (p, l, juce::Decibels::gainToDecibels (peakTotal.load(), -100.0f));
+    const juce::String n = juce::String (std::abs (g), 1).replaceCharacter ('.', ',') + " dB";
+    juce::String s = g < -0.05f ? "Te baja " + n : g > 0.05f ? "Te sube " + n : l < -14.1f ? u8 ("No te sube, aunque estés bajo") : u8 ("No te cambia el volumen");
+    return s + u8 (p == 2 ? ". No comprime el archivo" : p == 4 ? ". Es la que más comprime" : ". Comprime el archivo");
 }
 
 PocketRefProcessor::View PocketRefProcessor::getView() const { const juce::ScopedLock sl (dataLock); return view; }

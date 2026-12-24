@@ -16,18 +16,18 @@ static void fill (juce::AudioBuffer<float>& b, juce::Random& r, float g, float& 
 }
 #define CHECK(c) do { if (! (c)) { std::cout << "FALLA: " #c << std::endl; return 1; } std::cout << "ok: " #c << std::endl; } while (0)
 
-// RMS en dB de lo que sale para el celu con un seno de entrada.
-static float tone (PocketRefProcessor& p, float hz, double sr)
+// Nivel en dB de lo que sale para el celu con un seno de entrada.
+static float tone (PocketRefProcessor& p, float hz, double sr, float amp = 0.5f)
 {
     juce::AudioBuffer<float> b (2, 256); juce::MidiBuffer m; bool r; std::vector<float> o (2048); double e = 0; int n = 0; juce::int64 t = 0;
-    for (int k = 0; k < 400; ++k)
+    for (int k = 0; k < 500; ++k)
     {
-        for (int i = 0; i < 256; ++i, ++t) { const float v = (float) std::sin (juce::MathConstants<double>::twoPi * hz * (double) t / sr); b.setSample (0, i, v); b.setSample (1, i, v); }
+        for (int i = 0; i < 256; ++i, ++t) { const float v = amp * (float) std::sin (juce::MathConstants<double>::twoPi * hz * (double) t / sr); b.setSample (0, i, v); b.setSample (1, i, v); }
         p.listeners = 1; p.processBlock (b, m);
-        for (int g; (g = p.pullStream (o.data(), 1024, r)) > 0;) if (k > 200) for (int i = 0; i < g; ++i) { e += o[(size_t) i * 2] * o[(size_t) i * 2]; ++n; }
+        for (int g; (g = p.pullStream (o.data(), 1024, r)) > 0;) if (k > 300) for (int i = 0; i < g; ++i) { e += o[(size_t) i * 2] * o[(size_t) i * 2]; ++n; }
     }
     p.listeners = 0;
-    return (float) (10.0 * std::log10 (e / juce::jmax (1, n) * 2.0 + 1e-12));
+    return (float) (10.0 * std::log10 (e / juce::jmax (1, n) * 2.0 / (amp * amp) + 1e-12));
 }
 // Ruido con un corte de graves opcional
 static void noise (juce::AudioBuffer<float>& b, juce::Random& r, float g, float (&z)[4], bool thin)
@@ -83,7 +83,7 @@ int main (int argc, char** argv)
 
     { // Rangos
         PocketRefProcessor q; q.setRateAndBufferSizeDetails (sr, bs); q.prepareToPlay (sr, bs);
-        juce::Thread::sleep (30);
+        q.getServer().paused = true; juce::Thread::sleep (30);
         for (int r = 0; r < numRanges; ++r)
         {
             q.range = r; std::cout << listenRanges[r].shortName << ":";
@@ -95,19 +95,38 @@ int main (int argc, char** argv)
         CHECK (q.clipped == false || q.peakL >= 0.99f);
         CHECK (std::abs (q.correlation - 1.0f) < 0.01f && std::abs (q.monoLoss) < 0.05f);
     }
-    { // Humor: la misma mezcla que la REF da banda contenta; sin graves, Bafi se queja
-        for (int thin = 0; thin < 2; ++thin)
+    { // Plataformas: volumen que aplica cada una a una mezcla fuerte y a una baja
+        for (float loud : { 0.5f, 0.05f })
+        {
+            PocketRefProcessor q; q.setRateAndBufferSizeDetails (sr, bs); q.prepareToPlay (sr, bs); q.getServer().paused = true; juce::Thread::sleep (30);
+            std::cout << "entrada " << juce::String (juce::Decibels::gainToDecibels (loud), 1) << " dBFS:";
+            for (int k = 0; k < numPlatforms; ++k)
+            {
+                q.platform = k; const float d = tone (q, 1000, sr, loud);
+                const float want = platformGainDb (k, q.lufsTotal, juce::Decibels::gainToDecibels (q.peakTotal.load()));
+                std::cout << " " << platforms[k].name << " " << juce::String (d, 2) << " (" << juce::String (want, 2) << ")"; if (std::abs (d - want) > 0.15f) { std::cout << " FALLA" << std::endl; return 1; }
+            }
+            std::cout << "  | " << q.platformInfo() << std::endl;
+        }
+    }
+    { // Mensajes: igual que la referencia, sin graves, y con brillo de más
+        for (int kind = 0; kind < 3; ++kind)
         {
             PocketRefProcessor q; q.setRateAndBufferSizeDetails (sr, bs); q.prepareToPlay (sr, bs); q.editorOpen = true;
             juce::File f = tmp.getSiblingFile ("humor.wav"); f.deleteFile();
             { juce::AudioBuffer<float> n (2, 48000 * 10); float z[4] {}; juce::Random r (5); noise (n, r, 0.5f, z, false); juce::WavAudioFormat w;
               std::unique_ptr<juce::AudioFormatWriter> wr (w.createWriterFor (new juce::FileOutputStream (f), 48000, 2, 24, {}, 0)); wr->writeFromAudioSampleBuffer (n, 0, n.getNumSamples()); }
             q.loadReference (f); while (q.refLoading) juce::Thread::sleep (10);
-            juce::AudioBuffer<float> n (2, bs); float z[4] {}; juce::Random r (9);
-            for (int i = 0; i < 1500; ++i) { noise (n, r, 0.2f, z, thin == 1); q.processBlock (n, midi); if (i % 20 == 19) juce::Thread::sleep (12); }
-            juce::Thread::sleep (80); const auto v = q.getView();
-            std::cout << "humor " << v.mood[0] << v.mood[1] << v.mood[2] << " " << v.says << std::endl;
-            if (thin == 0) CHECK (v.mood[0] == 2 && v.mood[1] == 2 && v.mood[2] == 2); else CHECK (v.mood[0] == 0);
+            juce::AudioBuffer<float> n (2, bs); float z[4] {}, last = 0; juce::Random r (9);
+            for (int i = 0; i < 1500; ++i)
+            {
+                noise (n, r, 0.2f, z, kind == 1);
+                if (kind == 2) for (int k = 0; k < bs; ++k) { const float x = n.getSample (0, k), y = x + 1.6f * (x - last); last = x; n.setSample (0, k, y); n.setSample (1, k, y); }
+                q.processBlock (n, midi); if (i % 20 == 19) juce::Thread::sleep (12);
+            }
+            juce::Thread::sleep (1700); const auto v = q.getView();
+            std::cout << "mensaje: " << v.mood << " " << v.says << " / " << v.detail << std::endl;
+            if (kind == 0) CHECK (v.mood == 2); if (kind == 1) CHECK (v.mood == 0 && v.says.contains ("graves") && v.detail.contains ("menos")); if (kind == 2) CHECK (v.mood == 0 && v.detail.contains (juce::String::fromUTF8 ("más")));
         }
     }
     { // Estéreo: ruido independiente = correlación 0 y 3 dB menos en mono
@@ -137,7 +156,7 @@ int main (int argc, char** argv)
         }
         for (int k = 0; k < 4; ++k)
         {
-            p.tint = k == 3 ? 4 : k; p.range = k == 2 ? 3 : 0; if (k > 0) ed->showMeters();
+            p.tint = k == 3 ? 4 : k; p.who = k == 3 ? 4 : k; p.range = k == 2 ? 3 : 0; p.platform = k; p.listenRef = k == 3; if (k > 0) ed->showMeters();
             p.editorOpen = true;
             for (int i = 0; i < 400; ++i) { fill (b, rnd, 0.3f, lp); p.processBlock (b, midi); if (i % 20 == 19) juce::Thread::sleep (12); }
             juce::MessageManager::getInstance()->runDispatchLoopUntil (150);

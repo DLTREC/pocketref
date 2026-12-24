@@ -34,7 +34,7 @@ public:
     void reset()
     {
         state = {};
-        blocks.clear();
+        blocks.clear(); hist.fill (0); integrated = -100.0f;
         head = 0; acc = 0.0; count = 0; subs = {}; shortSubs = {}; shortTerm = -100.0f; numSubs = 0; value = -100.0f;
     }
 
@@ -56,7 +56,7 @@ public:
                 if (numSubs >= 4)
                 {
                     push (0.25 * (subs[0] + subs[1] + subs[2] + subs[3]));
-                    if (limit > 0) value = compute();
+                    if (limit > 0) { value = compute(); integrated = fromHistogram(); }
                 }
             }
         }
@@ -74,6 +74,8 @@ public:
     }
 
     float get() const { return value; }
+    float getIntegrated() const { return integrated; }   // desde el último reset, con precisión de 0,1 LU
+    void resetIntegrated() { hist.fill (0); integrated = -100.0f; }
     float getShort() const { return shortTerm; }     // LUFS S, últimos 3 s
 
 private:
@@ -93,10 +95,24 @@ private:
     {
         // Los silencios no entran: así una pausa no borra la medición.
         if (b <= absGate) return;
+        ++hist[(size_t) juce::jlimit (0, 799, (int) ((10.0 * std::log10 (b) - 0.691 + 70.0) * 10.0))];
         if (limit > 0 && (int) blocks.size() == limit) { blocks[(size_t) head] = b; head = (head + 1) % limit; }
         else blocks.push_back (b);
     }
 
+    float fromHistogram() const
+    {
+        static const auto energy = [] { std::array<double, 800> e {}; for (size_t i = 0; i < 800; ++i) e[i] = std::pow (10.0, ((double) i / 10.0 + 0.05 - 70.0 + 0.691) / 10.0); return e; }();
+        double sum = 0, n = 0;
+        for (size_t i = 0; i < 800; ++i) { sum += energy[i] * hist[i]; n += hist[i]; }
+        if (n == 0) return -100.0f;
+        const double gate = 0.1 * sum / n; sum = n = 0;
+        for (size_t i = 0; i < 800; ++i) if (energy[i] > gate) { sum += energy[i] * hist[i]; n += hist[i]; }
+        return n == 0 ? -100.0f : (float) (-0.691 + 10.0 * std::log10 (sum / n));
+    }
+
+    std::array<juce::uint32, 800> hist {};
+    float integrated = -100.0f;
     Bq shelf, hp;
     std::array<double, 8> state {};
     std::array<double, 4> subs {};

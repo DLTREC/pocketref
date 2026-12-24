@@ -14,6 +14,7 @@ public:
     void nextAddress();                            // si la compu tiene varias redes
     int getPort() const { return port; }
     juce::String getKey() const { return key; }
+    std::atomic<bool> paused { false };            // para las pruebas
 
 private:
     using Packet = std::shared_ptr<const std::vector<char>>;

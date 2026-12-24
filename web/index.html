@@ -3,46 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#20b3a4">
+<meta name="theme-color" content="#2fa396">
 <title>PocketRef</title>
 <style>
-:root{--shell:#20b3a4;--text:#0b2f2e;--bezel:#0b2f2e;--key:#8fdcd3;--ink:#20301e;--lcd:#b9c99c}
+:root{--shell:#2fa396;--text:#08302c;--bezel:#0c2b28;--key:#9bdad2;--ink:#20301e;--lcd:#b9c99c;--raise:0 2px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.55)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{height:100%;background:var(--shell)}
-body{margin:0 auto;max-width:460px;min-height:100%;background:var(--shell);color:var(--text);font:700 15px/1.2 Rubik,-apple-system,system-ui,sans-serif;display:flex;flex-direction:column;gap:11px;
+html{min-height:100%;background:linear-gradient(178deg,rgba(255,255,255,.12),rgba(255,255,255,0) 32%,rgba(0,0,0,.1)) fixed,var(--shell)}
+body{margin:0 auto;max-width:460px;min-height:100vh;min-height:100dvh;color:var(--text);font:700 15px/1.2 Rubik,-apple-system,system-ui,sans-serif;display:flex;flex-direction:column;gap:11px;
  padding:calc(10px + env(safe-area-inset-top)) 18px calc(10px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none;touch-action:manipulation}
 button,input,textarea{font:inherit;color:inherit}button{border:0;cursor:pointer;padding:0}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .px{font-family:Pixel,monospace;color:var(--ink)}
 header{display:flex;justify-content:space-between;align-items:center;min-height:44px}
-header b{font:900 24px/1 RubikBlack,Rubik,sans-serif;letter-spacing:-.04em}
-#tint{height:40px;padding:0 16px;border-radius:20px;background:var(--key);color:#171c20}
-.bezel{background:var(--bezel);border-radius:32px;padding:13px}
-.lcd{background:var(--lcd);border-radius:19px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px}
-.head{display:flex;justify-content:space-between;align-items:flex-start;min-height:44px}
-#word{font:400 58px/.8 Pixel,monospace}
-#side{font-size:17px;line-height:1.2;text-align:right}
-.band{display:flex;justify-content:space-between}
-.band button{background:none;padding:10px 3px 4px;border-radius:6px;color:var(--ink);font:400 17px/1.2 Pixel,monospace;flex:1}
-.band button.hit{background:var(--ink);color:var(--lcd)}
-.band svg{display:block;margin:0 auto 5px;width:81px;height:103.5px;max-width:100%}
-.play svg{animation:bob var(--beat) infinite}
-@keyframes bob{0%,49%{transform:none}50%,100%{transform:translateY(-7px)}}
-@media (prefers-reduced-motion:reduce){.play svg{animation:none}}
-#says{font:400 21px/1.1 Pixel,monospace;text-align:center;min-height:24px}
-.ab{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:8px}
-.ab button{height:80px;border-radius:28px;font:900 30px/1 RubikBlack,Rubik,sans-serif;color:#0b2f2e;background:#ffd035;box-shadow:0 8px 0 color-mix(in srgb,var(--bezel) 55%,transparent)}
-.ab #ref{background:#ff6f55}
-.ab .on,.ab button:active{transform:translateY(7px);box-shadow:0 1px 0 var(--bezel),inset 0 0 0 5px #0b2f2e}
+header b{font:900 25px/1 RubikBlack,Rubik,sans-serif;letter-spacing:-.04em;text-shadow:0 1px 0 rgba(255,255,255,.25)}
+#tint{height:44px;padding:0 16px;border-radius:14px;background:var(--key);color:#171c20;box-shadow:var(--raise)}
+.bezel{background:var(--bezel);border-radius:30px;padding:13px;box-shadow:inset 0 3px 6px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.3)}
+.lcd{position:relative;background:var(--lcd);border-radius:17px;padding:14px 15px;display:flex;flex-direction:column;gap:6px;box-shadow:inset 0 3px 9px rgba(20,34,18,.5),inset 0 0 0 1px rgba(20,34,18,.3)}
+.lcd::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(32,48,30,.055) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(32,48,30,.055) 0 1px,transparent 1px 3px)}
+.head{display:flex;justify-content:space-between;align-items:flex-start;min-height:34px}
+#word{font:400 38px/.85 Pixel,monospace}
+#side{font-size:18px;line-height:1.1;text-align:right}
+.pet{display:flex;justify-content:center;align-items:center}
+.pet button{flex:none;width:52px;height:60px;background:none;color:var(--ink)}
+.pet button svg{width:14px;height:18px;display:block;margin:auto}
+.art{display:block;width:180px;height:180px;filter:drop-shadow(3px 3px 0 rgba(32,48,30,.2))}
+.play .art{animation:bob var(--beat,1.2s) infinite}
+.msg{text-align:center;min-height:68px}
+@keyframes bob{0%,49%{transform:none}50%,100%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.play .art{animation:none}}
+#says{font:400 27px/1 Pixel,monospace}
+#detail{font:400 19px/1.05 Pixel,monospace;margin-top:4px}
+.ab{display:grid;grid-template-columns:1fr 1fr;gap:13px;padding-bottom:7px}
+.ab button{height:78px;border-radius:23px;font-size:21px;color:#171c20;background:linear-gradient(#ffd94f,#f9c526);box-shadow:0 7px 0 rgba(0,0,0,.34),0 11px 14px rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.5)}
+.ab #ref{background:linear-gradient(#ff8569,#f4674b)}
+.ab .on,.ab button:active{transform:translateY(6px);box-shadow:0 1px 0 rgba(0,0,0,.4),inset 0 3px 6px rgba(60,20,0,.45),inset 0 0 0 3px rgba(20,24,20,.85)}
 .ab button:disabled{opacity:.55}
+.tabs{display:flex;gap:20px}
+.tabs button{height:36px;background:none;border-bottom:3px solid transparent;opacity:.8}
+.tabs [aria-selected=true]{border-color:var(--text);opacity:1}
 .row{display:flex;align-items:center;gap:12px}
 #seek{flex:1;min-width:0;height:40px;accent-color:var(--bezel)}#at{min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
-.ranges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.ranges button,#mono{min-height:44px;border-radius:16px;background:var(--key);color:#171c20;font-size:14px;line-height:1.05}
-.ranges button:first-child{grid-column:span 2}
-.ranges .on,#mono[aria-pressed=true]{background:#ffd035}
+.grid{display:grid;gap:8px;min-height:98px}#plats{grid-template-columns:repeat(3,minmax(0,1fr))}#ranges{grid-template-columns:repeat(4,minmax(0,1fr))}
+.grid button,#mono{height:45px;border-radius:13px;background:var(--key);color:#171c20;font-size:14px;line-height:1.05;box-shadow:var(--raise)}#plats button{font-size:15px}
+.grid button:first-child{grid-column:span 2}
+.grid .on,#mono[aria-pressed=true]{background:#ffd035;box-shadow:inset 0 2px 3px rgba(80,55,0,.45)}
 .write{display:grid;grid-template-columns:1fr 88px;gap:10px}
-#write{height:52px;border-radius:26px;background:var(--bezel);color:#fff;font-size:17px}#mono{border-radius:26px;font-size:15px}
+#write{height:52px;border-radius:17px;background:var(--bezel);color:#fff;font-size:17px;box-shadow:0 3px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}#mono{height:52px;border-radius:17px;font-size:15px}
 #last{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:40px;background:none;text-align:left}
 #last:disabled{opacity:1;cursor:default}
 .sheet{position:fixed;inset:0;background:var(--shell);display:flex;flex-direction:column;align-items:stretch;padding:calc(12px + env(safe-area-inset-top)) max(18px,calc(50vw - 212px)) calc(14px + env(safe-area-inset-bottom));gap:12px}
@@ -51,7 +57,7 @@ header b{font:900 24px/1 RubikBlack,Rubik,sans-serif;letter-spacing:-.04em}
 .plain{background:none;min-height:44px;padding:0 4px}
 #text{width:100%;height:112px;resize:none;padding:12px;border:3px solid var(--ink);border-radius:0;background:#cbd9b1;color:var(--ink);font:400 21px/1.2 Pixel,monospace;user-select:text;-webkit-user-select:text}
 #text:focus{outline:0}#text::placeholder{color:#4c5f43}
-#save{background:#ffd035;color:#171c20;border-radius:27px;min-height:54px;font-size:18px}#save:disabled{opacity:.5}
+#save{background:#ffd035;color:#171c20;border-radius:17px;min-height:54px;font-size:18px}#save:disabled{opacity:.5}
 #notes .bezel{flex:1;min-height:0}#notes .lcd{height:100%;padding:6px 14px}
 #items{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
 #items li{display:flex;align-items:flex-start}
@@ -63,23 +69,25 @@ header b{font:900 24px/1 RubikBlack,Rubik,sans-serif;letter-spacing:-.04em}
 #start{justify-content:space-between}
 #start h1{font:900 min(19vw,86px)/.86 RubikBlack,Rubik,sans-serif;letter-spacing:-.05em;margin:0}
 #start p{font-size:17px;line-height:1.3;margin:0}
-#go{background:#ffd035;color:#0b2f2e;border-radius:30px;height:80px;margin-bottom:8px;font:900 27px/1 RubikBlack,Rubik,sans-serif;box-shadow:0 8px 0 color-mix(in srgb,var(--bezel) 55%,transparent)}
-#go:active{transform:translateY(7px);box-shadow:none}
-@media (max-height:700px){.band svg{width:63px;height:80.5px}.ab button{height:66px}body{gap:9px}#word{font-size:44px}.head{min-height:38px}}
+#go{background:linear-gradient(#ffd94f,#f9c526);color:#171c20;border-radius:24px;height:78px;margin-bottom:8px;font-size:25px;box-shadow:0 7px 0 rgba(0,0,0,.34),0 11px 14px rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.5)}
+#go:active{transform:translateY(6px);box-shadow:none}
+@media (max-height:740px){.art{width:144px;height:144px}.ab button{height:64px}body{gap:8px}.msg{min-height:62px}}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header><b>PocketRef</b><button id="tint">Color</button></header>
 <div class="bezel"><div class="lcd px">
-  <div class="head"><span id="word" aria-live="polite">MIX</span><span id="side"><span id="net" role="status">Conectando…</span><span id="hz"></span></span></div>
-  <div class="band" id="band"></div>
-  <div id="says"></div>
+  <div class="head"><span id="word" aria-live="polite">Tu mezcla</span><span id="side"><span id="net" role="status">Conectando…</span><span id="clock"></span></span></div>
+  <div class="pet" id="pet"><button id="prev" aria-label="Personaje anterior"><svg viewBox="0 0 7 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h2v9h-2v-1h-1v-1h-1v-1h-1v-3h1v-1h1v-1h1z"/></svg></button><span id="art"></span><button id="next" aria-label="Personaje siguiente"><svg viewBox="0 0 7 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h2v1h1v1h1v1h1v3h-1v1h-1v1h-1v1h-2z"/></svg></button></div>
+  <div class="msg"><div id="says"></div><div id="detail"></div></div>
 </div></div>
-<div class="ab"><button id="mix" aria-pressed="true">MIX</button><button id="ref" aria-pressed="false">REF</button></div>
-<div class="row" id="seekrow"><label for="seek">REF desde</label><input id="seek" type="range" min="0" max="1" step="0.001" value="0"><span id="at">0:00</span></div>
-<div class="ranges" id="ranges" role="group" aria-label="Escuchar un rango"></div>
-<div class="write"><button id="write">Escribir una nota</button><button id="mono" aria-pressed="false">Mono</button></div>
+<div class="ab"><button id="mix" aria-pressed="true">Tu mezcla</button><button id="ref" aria-pressed="false">Referencia</button></div>
+<div class="row" id="seekrow"><label for="seek">Arranca en</label><input id="seek" type="range" min="0" max="1" step="0.001" value="0"><span id="at">0:00</span></div>
+<div class="tabs" role="tablist"><button id="tabP" role="tab" aria-selected="true" aria-controls="plats">Cómo suena en</button><button id="tabR" role="tab" aria-selected="false" aria-controls="ranges">Escuchar solo</button></div>
+<div class="grid" id="plats" role="tabpanel" aria-label="Cómo suena en"></div>
+<div class="grid" id="ranges" role="tabpanel" aria-label="Escuchar solo" hidden></div>
+<div class="write"><button id="write">Anotar</button><button id="mono" aria-pressed="false">Mono</button></div>
 <button id="last"><span></span><b></b></button>
 <div class="sheet" id="compose" role="dialog" aria-label="Nota nueva" hidden>
   <div class="top"><h2 id="when"></h2><button class="plain" id="cancel">Cancelar</button></div>
@@ -92,22 +100,31 @@ header b{font:900 24px/1 RubikBlack,Rubik,sans-serif;letter-spacing:-.04em}
 </div>
 <div class="sheet" id="start">
   <h1>Pocket<br>Ref</h1>
-  <div class="bezel"><div class="lcd px"><div class="band play" id="intro"></div></div></div>
+  <div class="bezel"><div class="lcd px"><div class="pet play" id="intro"></div></div></div>
   <p>Subí el volumen del celu y dejá esta pantalla abierta mientras escuchás.</p>
   <button id="go">Escuchar</button>
 </div>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
-const SPRITES = [[[32772,16392,65532,65538,67650,77874,65538,77874,77874,65538,67458,198723,196611,67458,67650,70434,70434,67650,67458,65538,65532,12336,28728],[32772,16392,65532,65538,65538,65538,77874,77874,65538,67650,67458,196611,196611,67458,67650,70434,70434,67650,67458,65538,65532,12336,28728],[32772,16392,65532,65538,65538,77874,84042,65538,200643,198531,65538,65538,65538,67458,67650,70434,70434,67650,67458,65538,65532,12336,28728]],[[4032,13488,19272,34884,36900,39012,32772,33540,33924,16392,16368,8208,16368,4128,61500,36900,4896,2112,2112,2112,4032,3264,7392],[4032,13488,19272,32772,39012,39012,32772,33924,33540,16392,16368,8208,16368,4128,61500,36900,4896,2112,2112,2112,4032,3264,7392],[4032,13488,19272,39012,42132,32772,34692,34692,33540,16392,16368,8208,16368,36900,61500,4128,4896,2112,2112,2112,4032,3264,7392]],[[0,0,0,8160,24600,36804,77874,81930,245775,247887,252015,245775,246543,246927,245775,245775,16392,8208,8160,2112,2112,2112,7392],[0,0,0,8160,24600,36804,77874,81930,245775,252015,252015,245775,246927,246543,245775,245775,16392,8208,8160,2112,2112,2112,7392],[0,0,0,8160,24600,36804,77874,81930,245775,252015,255135,245775,247695,246543,245775,245775,16392,8208,8160,2112,2112,2112,7392]]];
-const THEMES = [['#20b3a4','#0b2f2e','#0b2f2e','#8fdcd3'],['#ff94bd','#3d1230','#3d1230','#ffd0e2'],['#a994ff','#231650','#231650','#d6ccff'],['#a9d64a','#22330c','#22330c','#d9f0a3'],['#4b555e','#ffffff','#171c20','#c3ccd3']];
+const SPRITES = [["00000000000000000000000000000000000000000ffffffff000000000f55555555f00000000d55d55d5570000000355f5557d59c00000035f555557dac0000003555555555ac000000355f5555f5ac000000357f5557f5ac000000357f5557f5ac000000357f5557f5ac0000003555555555ac00000035555fd555ac0000003555757555ac0000003555555555ac0000003555555555ac00000035557ff555ac0000003555eaad55af0000003557aaab55af000000f55eafead5afc00000f57ab57ab5acc00003f57ad7deb5acf00000357adfdeb5ac000000357adfdeb5ac000000357ab57ab5ac000000355eafead5ac0000003557aaab55ac0000003555eaad559c0000000d6abffaaa700000000f55555555f000000000ffffffff00000000000f0000f000000000000f0000f000000000003fc003fc00000000000000000000000","00000000000000000000000000000000000000000ffffffff000000000f55555555f00000000d555555557000000035555555559c0000003555555555ac0000003555555555ac000000355f5555f5ac000000357f5557f5ac000000357f5557f5ac000000357f5557f5ac0000003555555555ac0000003555757555ac00000035555fd555ac0000003555555555ac0000003555555555ac00000035557ff555ac000000f555eaad55af00000ff557aaab55afc00003355eafead5acfc0000357ab57ab5ac300000357ad7deb5ac000000357adfdeb5ac000000357adfdeb5ac000000357ab57ab5ac000000355eafead5ac0000003557aaab55ac0000003555eaad559c0000000d6abffaaa700000000f55555555f000000000ffffffff00000000000f0000f000000000000f0000f000000000003fc003fc00000000000000000000000","00000000000000000000000000000000000000000ffffffff000000000f55555555f00000000d555555557000000035555555559c0000003555555555ac0000003555555555ac0000003555555555ac000000357f5557f5ac00000035d5d55d5dac00000035d5d55d5dac0000003555555555ac00000c3555fffd55ac00003f3555fffd55acc0000f35557ab555aff00003f555555555afc00003f5557ff555af000000f555eaad55af0000003557aaab55ac000000355eafead5ac000000357ab57ab5ac000000357ad7deb5ac000000357adfdeb5ac000000357adfdeb5ac000000357ab57ab5ac000000355eafead5ac0000003557aaab55ac0000003555eaad559c0000000d6abffaaa700000000f55555555f000000000ffffffff00000000000f0000f000000000000f0000f000000000003fc003fc00000000000000000000000"],["00000000000000000000000003ffc0000000000000fd557f0000000000036e66e6c0000000000df999bdb0000000003f666667ec00000000d55555555b0000000355f5555f66c000000357f5557f59c000000357f5557f66c000000357f5557f59c00000035555555566c00000035555fd5559c0000000d55757556700000000355555559c000000000d555556700000000003555555c0000000000ffffffff0000000000f555555f0000000000ffffffff00000000000eaaaab000000000000e6aaab000000000000e6aaab000000000000e6aaabc00000000000e6beabc00000000003e6beabf00000000003e6beab30000000000fe6aaab3c0000000000e6aaab000000000000e6aaab000000000000eaaaab0000000000003ffffc0000000000000f00f00000000000000f00f00000000000003fc3fc000000000000000000000000","00000000000000000000000003ffc0000000000000fd557f000000000003666666c0000000000d999999b000000000366666666c00000000d55555555b0000000355f5555f66c000000357f5557f59c000000357f5557f66c000000357f5557f59c00000035555555566c00000035557575559c0000000d555fd556700000000355555559c000000000d555556700000000003555555c0000000000ffffffff0000000000f555555f0000000000ffffffff00000000000eaaaab000000000000e6aaab000000000000e6aaab000000000003e6aaabc0000000003fe6beabf0000000000ce6beab3f0000000000e6beab0c0000000000e6aaab000000000000e6aaab000000000000e6aaab000000000000eaaaab0000000000003ffffc0000000000000f00f00000000000000f00f00000000000003fc3fc000000000000000000000000","00000000000000000000000003ffc0000000000000fd557f000000000003666666c0000000000d999999b000000000366666666c00000000d55555555b000000035555555566c000000357f5557f59c00000035d5d55d5e6c00000035d5d55d5d9c00000035555555566c0000003555fffd559c0000000d55fffd567000000003557ab559c000000000d555556700000000003555555c0000000000ffffffff0000000003f555555f000000000fffffffff0000000003ceaaaabfc000000000fe6aaabf0000000000fe6aaabc00000000003e6aaabc00000000000e6beab000000000000e6beab000000000000e6beab000000000000e6aaab000000000000e6aaab000000000000e6aaab000000000000eaaaab0000000000003ffffc0000000000000f00f00000000000000f00f00000000000003fc3fc000000000000000000000000"],["00000000000000000000000003ffc0000000000000ffffff000000000003feaabfc0000000000fe8002bf0000000003f83ffc3fc00000000fe3d557c3f00000003f8d555573fc0000003e3555556cfc000000fed555555b3f000000fb55757556ff00003ffb57d55f55fffc00eaad7d5555f57aab00e6ad5555555579ab00e6ad57d557d579ab00e6ad5fd55fd579ab00e6ad5fd55fd579ab00e6ad5fd55fd579ab00e6ad5555555579ab00e6ad5555555579ab00e6ad555fd55579ab00eaad557575557aab00eaad555555557aab003ffd55555555bffc00000d55555556b0000000035555555ac0000000035555556ac000000000d5555aabc000000000f5555aacc000000003cd555ab0f00000000003d55bc0000000000003ffffc0000000000003c003c0000000000003c003c000000000000ff00ff000000000000000000000000","00000000000000000000000003ffc0000000000000ffffff000000000003feaabfc0000000000fe8002bf0000000003f83ffc3fc00000000fe3d557c3f00000003f8d555573fc0000003e3555556cfc000000fed555555b3f000000fb55555556ff00003ffb55555555fffc00eaad555555557aab00e6ad5555555579ab00e6ad57d557d579ab00e6ad5fd55fd579ab00e6ad5fd55fd579ab00e6ad5fd55fd579ab00e6ad5555555579ab00e6ad5555555579ab00e6ad5575755579ab00eaad555fd5557aab00eaad555555557aab003ffd55555555bffc00000d55555556b0000000035555555ac00000000f5555556ac000000003d5555aabfc0000000035555aac30000000000d555ab0000000000003d55bc0000000000003ffffc0000000000003c003c0000000000003c003c000000000000ff00ff000000000000000000000000","00000000000000000000000003ffc0000000000000ffffff000000000003feaabfc0000000000fe8002bf0000000003f83ffc3fc00000000fe3d557c3f00000003f8d555573fc0000003e3555556cfc000000fed555555b3f000000fb55555556ff00003ffb55555555fffc00eaad555555557aab00e6ad5555555579ab00e6ad5555555579ab00e6ad5fd55fd579ab00e6ad7575757579ab00e6ad7575757579ab00e6ad5555555579ab00e6ad5555555579ab00e6ad55fffd5579ab00eaad55fffd557aab00eaad557ab5557aab003ffd55555555bffc00000d55555556b0000000035555555ac0000000035555556ac000000000d5555aab000000000035555aac00000000000d555ab0000000000003d55bc0000000000003ffffc0000000000003c003c0000000000003c003c000000000000ff00ff000000000000000000000000"],["000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003ffffffffffffc0000d555555555555700035555f5555f5555c0035ffffffffffff9c0035efaaaaaaaafb9c0035e5555556aaab9c0035eafeaaaabfab9c0035ef57eaabd5fb9c0035ed55eaab557b9c0035f57d7aad5f5f9c0035f5fd7aad7f5f9c0035f5fd7aad7f5f9c0035ed55eaab557b9f0035ef57eaabd5fb9f00f5eafeaaaabfab9fc0f5ffffffffffff9cc3f55555555555559cf03555555fd555559c00355555757555559c00355555555555559c00355555555555559c0036aaaaaaaaaaaa9c000d555555555555700003ffffffffffffc0000000f000000f0000000000f000000f0000000003fc00003fc0000000000000000000000000000000000000000000000000000000000","000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003ffffffffffffc0000d5555555555557000355555555555555c0035ffffffffffff9c0035eaaaaaaaaaab9c0035e5555556aaab9c0035eafeaaaabfab9c0035ef57eaabd5fb9c0035ed55eaab557b9c0035f57d7aad5f5f9c0035f5fd7aad7f5f9c0035f5fd7aad7f5f9c00f5ed55eaab557b9f0ff5ef57eaabd5fb9fc335eafeaaaabfab9cf035ffffffffffff9c30355555555555559c00355555757555559c003555555fd555559c00355555555555559c00355555555555559c0036aaaaaaaaaaaa9c000d555555555555700003ffffffffffffc0000000f000000f0000000000f000000f0000000003fc00003fc0000000000000000000000000000000000000000000000000000000000","000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003ffffffffffffc0000d5555555555557000355555555555555c0035ffffffffffff9c0035eaaaaaaaaaab9c0035e5555556aaab9c0035eafeaaaabfab9c0c35ef57eaabd5fb9c0f35ed55eaab557b9ccf35f5fd7aad7f5f9ff3f5f7577aadd5df9fc3f5f5557aad555f9f00f5ed55eaab557b9f0035ef57eaabd5fb9c0035eafeaaaabfab9c0035ffffffffffff9c00355555555555559c00355555fffd55559c00355555fffd55559c003555557ab555559c00355555555555559c0036aaaaaaaaaaaa9c000d555555555555700003ffffffffffffc0000000f000000f0000000000f000000f0000000003fc00003fc0000000000000000000000000000000000000000000000000000000000"],["000000000000300000000000000000fffc00000000000003fffc0000000000000fdc000000000000000f70000000000000003dc0000000000030f0ffc00000000003ffffffc0000000001ffffffff4000000003aaaaaaaac00000000e55555556b00000000eaaaaaaaab000000003aaaaaaaac000000001ffffffff800000000d55d55d56b0000000355f5557d6ac00000035f555557dac0000003555555555ac000000d55f5555f5ab000000d57f5557f5ab000000d57f5557f5ab000000d57f5557f5ab000000d555555555ab000000d555555556ab000000f5555fd556afc00000f55575755aacc00003f55555556aacf000000d555555aab00000000355555aaac000000000d5556aab000000000035556aac00000000000fd56bf000000000000f3fffc000000000000f0003c000000000003fc00ff000000000000000000000000","000000000000300000000000000000fffc00000000000003fffc0000000000000fdc000000000000000f70000000000000003dc0000000000030f0ffc00000000003ffffffc0000000001ffffffff4000000003aaaaaaaac00000000e55555556b00000000eaaaaaaaab000000003aaaaaaaac000000001ffffffff800000000d55555556b00000003555555556ac0000003555555555ac0000003555555555ac000000d55f5555f5ab000000d57f5557f5ab000000d57f5557f5ab000000d57f5557f5ab000000d555555555ab00000fd555555556abc000033555757556acfc000035555fd55aac300000355555556aac0000000d555555aab00000000355555aaac000000000d5556aab000000000035556aac00000000000fd56bf000000000000f3fffc000000000000f0003c000000000003fc00ff000000000000000000000000","000000000000300000000000000000fffc00000000000003fffc0000000000000fdc000000000000000f70000000000000003dc0000000000030f0ffc00000000003ffffffc0000000001ffffffff4000000003aaaaaaaac00000000e55555556b00000000eaaaaaaaab000000003aaaaaaaac000000001ffffffff800000000d55555556b00000003555555556ac0000003555555555ac00000c3555555555ac00003fd555555555abc0000fd57f5557f5abf00003d5d5d55d5dabc00003d5d5d55d5dab000000d555555555ab000000d555555556ab0000003555fffd56ac0000003555fffd5aac00000035557ab56aac0000000d555555aab00000000355555aaac000000000d5556aab000000000035556aac00000000000fd56bf000000000000f3fffc000000000000f0003c000000000003fc00ff000000000000000000000000"]];
+const NAMES = ['Parlante', 'Micrófono', 'Auriculares', 'Casete', 'Mate'];
+const THEMES = [['#2fa396','#08302c','#0c2b28','#9bdad2'],['#ec8fb3','#3a1026','#3a1529','#fbd3e1'],['#9d8ce6','#1f1547','#211a45','#d8d0fa'],['#a3c957','#202f0c','#22300f','#daeeb0'],['#4a5259','#ffffff','#15191c','#c6ced4']];
+const PLATS = ['Original', 'Spotify', 'Tidal', 'YouTube', 'Instagram'];
 const RANGES = [['Todo',''],['Sub','20 a 60 Hz'],['Graves','60 a 250 Hz'],['Medios bajos','250 a 500 Hz'],['Medios','500 Hz a 2 kHz'],['Presencia','2 a 6 kHz'],['Brillo','6 a 20 kHz']];
-const TAGS = ['Bajo','Voz','Brillo'], BEAT = ['1.8s','1.1s','.6s'];
+const TIPS = ['', 'En el parlante casi no suena: usá auriculares', 'Bombo y cuerpo del bajo', 'Acá se junta el barro', 'Lo que más reproduce el celu', 'Voz al frente y ataque', 'Aire, hats y eses'];
+const BEAT = ['1.7s', '1.2s', '.7s'];
 [['Pixel','pixel'],['Rubik','rubik'],['RubikBlack','rubikblack']].forEach(([n, f]) =>
-  new FontFace(n, 'url(/' + f + '.woff2' + location.search + ')', n === 'Pixel' ? { sizeAdjust: '115%' } : {}).load().then(x => document.fonts.add(x)).catch(() => {}));
-const art = SPRITES.map(m => m.map(rows => { let d = ''; rows.forEach((v, y) => { for (let x = 0; x < 18; x++) if (v >> (17 - x) & 1) d += 'M' + x + ' ' + y + 'h1v1h-1z'; }); return d; }));
-const sprite = '<svg viewBox="0 0 18 23" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor"/></svg>';
-let flash = '', flashAt = 0;
+  new FontFace(n, 'url(/' + f + '.woff2' + location.search + ')').load().then(x => document.fonts.add(x)).catch(() => {}));
+function character(who, mood) {                              // 2 bits por pixel, un path por tono
+  const h = SPRITES[who][mood], d = ['', '', '', ''];
+  for (let y = 0; y < 36; y++) {
+    let row = ''; for (let k = 0; k < 9; k++) row += parseInt(h.substr((y * 9 + k) * 2, 2), 16).toString(4).padStart(4, '0');
+    for (let x = 0; x < 36;) { let n = 1; while (x + n < 36 && row[x + n] === row[x]) n++; if (row[x] !== '0') d[row[x]] += 'M' + x + ' ' + y + 'h' + n + 'v1h-' + n + 'z'; x += n; }
+  }
+  return '<svg class="art" viewBox="0 0 36 36" shape-rendering="crispEdges" role="img" aria-label="' + NAMES[who] + '"><path fill="#d6e2bd" d="' + d[1] + '"/><path fill="#86996c" d="' + d[2] + '"/><path fill="#20301e" d="' + d[3] + '"/></svg>';
+}
+let tab = 'plats';
 const TAPS = 16, PH = 256, RING = 1 << 18, MASK = RING - 1;
 const table = new Float32Array((PH + 1) * TAPS);           // sinc con ventana, para corregir deriva sin perder agudos
 for (let p = 0; p <= PH; p++) { let sum = 0;
@@ -158,29 +175,33 @@ const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 
 const set = (e, k, v) => { if (e[k] !== v) e[k] = v; };   // no tocar el DOM si no cambió: el audio corre en este hilo
 function paint() {
-  const has = !!st.hasRef, th = THEMES[st.tint || 0], r = st.range || 0;
+  const has = !!st.hasRef, th = THEMES[st.tint || 0], r = st.range || 0, p = st.plat || 0;
   if (paint.tint !== st.tint) {
     paint.tint = st.tint; const c = document.documentElement.style;
     ['--shell', '--text', '--bezel', '--key'].forEach((k, n) => c.setProperty(k, th[n]));
     document.querySelector('meta[name=theme-color]').content = th[0];
   }
-  set($('word'), 'textContent', heard ? 'REF' : 'MIX');
-  set($('hz'), 'textContent', online ? RANGES[r][1] : ''); $('net').hidden = online;
+  set($('word'), 'textContent', heard ? 'Referencia' : 'Tu mezcla');
+  $('net').hidden = online; const now = online ? heardTime() : -1; set($('clock'), 'textContent', now < 0 ? '' : mmss(now));
   $('mix').classList.toggle('on', !st.ref); $('ref').classList.toggle('on', !!st.ref);
   $('mix').setAttribute('aria-pressed', !st.ref); $('ref').setAttribute('aria-pressed', !!st.ref);
-  $('ref').disabled = !has; $('seekrow').hidden = !has;
+  $('ref').disabled = !has; $('seekrow').hidden = !(has && st.ref);
   $('mono').setAttribute('aria-pressed', !!st.mono);
   if (!seeking && has) $('seek').value = st.refStart;
   set($('at'), 'textContent', mmss($('seek').value * (st.refSeconds || 0)));
-  const now = performance.now();
-  set($('says'), 'textContent', now - flashAt < 1200 ? flash : !has && st.mixLufs > -70 && !r ? 'Cargá una REF en el plugin para comparar' : st.limited && heard ? 'La REF no llega al nivel de tu mezcla' : st.says || '');
-  $('band').classList.toggle('play', !!st.playing || heard);
-  [...$('band').children].forEach((b, n) => {
-    const m = st.mood ? st.mood[n] : 1;
-    if (b.mood !== m) { b.mood = m; b.querySelector('path').setAttribute('d', art[n][m]); b.style.setProperty('--beat', BEAT[m]); }
-    b.classList.toggle('hit', now - flashAt < 500 && flash === 'Anotado: ' + TAGS[n].toLowerCase());
-  });
-  [...$('ranges').children].forEach((b, n) => { b.classList.toggle('on', n === r); b.setAttribute('aria-pressed', n === r); });
+  // Lo último que tocaste manda en el mensaje: rango, plataforma o la comparación.
+  let a = st.says || '', b = st.detail || '';
+  if (r) { a = 'Solo ' + RANGES[r][0].toLowerCase(); b = RANGES[r][1] + '. ' + TIPS[r]; }
+  else if (p) { a = 'Así suena en ' + PLATS[p]; b = st.platInfo || ''; }
+  else if (heard && st.limited) b = 'No llega al nivel de tu mezcla';
+  set($('says'), 'textContent', a); set($('detail'), 'textContent', b);
+  const key = (st.who || 0) + '/' + (st.mood === undefined ? 1 : st.mood);
+  if (paint.art !== key) { paint.art = key; const [w, m] = key.split('/').map(Number); $('art').innerHTML = character(w, m); $('pet').style.setProperty('--beat', BEAT[m]); $('intro').innerHTML = character(w, 2); $('intro').style.setProperty('--beat', '.7s'); }
+  $('pet').classList.toggle('play', !!st.playing || heard);
+  const mark = (id, on) => [...$(id).children].forEach((x, n) => { x.classList.toggle('on', n === on); x.setAttribute('aria-pressed', n === on); });
+  mark('plats', p); mark('ranges', r);
+  $('plats').hidden = tab !== 'plats'; $('ranges').hidden = tab !== 'ranges';
+  $('tabP').setAttribute('aria-selected', tab === 'plats'); $('tabR').setAttribute('aria-selected', tab === 'ranges');
 }
 
 // Minuto de la canción que está sonando ahora en el celu (descuenta el retardo).
@@ -193,7 +214,7 @@ function heardTime() {
 
 function paintNotes() {
   const open = notes.filter(n => !n.done).length, l = $('last').children;
-  l[0].textContent = !notes.length ? 'Tocá a la banda para anotar' : open ? open + (open === 1 ? ' nota pendiente' : ' notas pendientes') : 'Todo resuelto';
+  l[0].textContent = !notes.length ? 'Tus notas aparecen también en el plugin' : open ? open + (open === 1 ? ' nota pendiente' : ' notas pendientes') : 'Todo resuelto';
   l[1].textContent = notes.length ? 'Ver notas' : '';
   $('last').disabled = !notes.length;
   if (!notes.length) $('notes').hidden = true;
@@ -201,7 +222,7 @@ function paintNotes() {
     const li = document.createElement('li'), t = document.createElement('button'), x = document.createElement('button');
     const mk = (tag, s) => { const e = document.createElement(tag); e.textContent = s; return e; };
     t.className = 'tick' + (n.done ? ' done' : ''); t.setAttribute('role', 'checkbox'); t.setAttribute('aria-checked', n.done);
-    t.append(mk('i', ''), mk('time', mmss(n.time)), mk('span', n.text + (n.ref ? ' (en la REF)' : '')));
+    t.append(mk('i', ''), mk('time', mmss(n.time)), mk('span', n.text + (n.ref ? ' (en la referencia)' : '')));
     t.onclick = () => send({ t: 'done', id: n.id, v: !n.done });
     x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Borrar nota'); x.onclick = () => send({ t: 'del', id: n.id });
     li.append(t, x); return li;
@@ -231,20 +252,16 @@ document.addEventListener('pointerdown', () => { if (ctx && ctx.state !== 'runni
 $('mix').onclick = () => send({ t: 'ref', v: false });
 $('ref').onclick = () => { if (st.hasRef) send({ t: 'ref', v: true }); };
 $('tint').onclick = () => send({ t: 'tint', v: ((st.tint || 0) + 1) % 5 });
+PLATS.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => send({ t: 'plat', v: i }); $('plats').append(b); });
 RANGES.forEach(([n], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => send({ t: 'range', v: i }); $('ranges').append(b); });
-TAGS.forEach((t, n) => {
-  const b = document.createElement('button'); b.innerHTML = sprite + '<span></span>'; b.lastChild.textContent = t;
-  b.setAttribute('aria-label', 'Anotar ' + t.toLowerCase());
-  b.onclick = () => { if (ws.readyState !== 1) return; send({ t: 'note', text: t, time: heardTime(), ref: heard }); flash = 'Anotado: ' + t.toLowerCase(); flashAt = performance.now(); paint(); };
-  $('band').append(b);
-  const o = b.cloneNode(true); o.tabIndex = -1; o.lastChild.remove(); o.querySelector('path').setAttribute('d', art[n][2]); o.style.setProperty('--beat', ['.6s', '.75s', '.9s'][n]); $('intro').append(o);
-});
+$('tabP').onclick = () => { tab = 'plats'; paint(); }; $('tabR').onclick = () => { tab = 'ranges'; paint(); };
+$('prev').onclick = () => send({ t: 'who', v: ((st.who || 0) + 4) % 5 }); $('next').onclick = () => send({ t: 'who', v: ((st.who || 0) + 1) % 5 });
 $('mono').onclick = () => send({ t: 'mono', v: !st.mono });
 $('seek').oninput = () => { seeking = true; $('at').textContent = mmss($('seek').value * (st.refSeconds || 0)); };
 $('seek').onchange = () => { send({ t: 'start', v: +$('seek').value }); setTimeout(() => seeking = false, 400); };
 $('write').onclick = () => {
   draft = { time: heardTime(), ref: heard };                // el minuto se fija al abrir, no al guardar
-  $('when').textContent = (draft.time < 0 ? 'Nota nueva' : 'Nota en ' + mmss(draft.time)) + (heard ? ' (REF)' : '');
+  $('when').textContent = (draft.time < 0 ? 'Nota nueva' : 'Nota en ' + mmss(draft.time)) + (heard ? ' (referencia)' : '');
   $('compose').hidden = false; $('save').disabled = !$('text').value.trim(); $('text').focus();
 };
 $('text').oninput = () => { $('save').disabled = !$('text').value.trim(); };

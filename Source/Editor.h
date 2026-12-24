@@ -42,9 +42,10 @@ private:
     {
         explicit Body (PocketRefEditor& e) : ed (e) {}
         void paint (juce::Graphics& g) override { ed.paintBody (g); }
+        void paintOverChildren (juce::Graphics& g) override { ed.paintGlass (g); }
         PocketRefEditor& ed;
     };
-    struct Theme { const char* name; juce::Colour shell, text, bezel, key; };
+    struct Theme { const char* name; juce::Colour shell, side, bezel, text, key; };
     static const Theme themes[5];
     const Theme& theme() const { return themes[juce::jlimit (0, 4, proc.tint.load())]; }
 
@@ -52,7 +53,10 @@ private:
     void refresh();
     void layout();
     void paintBody (juce::Graphics&);
+    void paintGlass (juce::Graphics&);
     void paintScreen (juce::Graphics&);
+    void paintChart (juce::Graphics&);
+    juce::Image makeBackground() const;
     void paintQr (juce::Graphics&);
     void chooseReference();
     void addTyped();
@@ -64,19 +68,20 @@ private:
     Body body { *this };
     juce::OwnedArray<DrawnButton> buttons;
     DrawnButton *mix = nullptr, *ref = nullptr, *load = nullptr, *monoB = nullptr, *mute = nullptr, *qrB = nullptr,
-                *copy = nullptr, *net = nullptr, *copyNotes = nullptr, *clear = nullptr, *clip = nullptr;
-    juce::Array<DrawnButton*> swatches, rangeKeys, band;
+                *copy = nullptr, *net = nullptr, *copyNotes = nullptr, *clear = nullptr, *clip = nullptr,
+                *prev = nullptr, *next = nullptr, *difB = nullptr, *espB = nullptr, *lufsB = nullptr;
+    juce::Array<DrawnButton*> swatches, rangeKeys, platKeys;
+    juce::Image background;
     juce::TextEditor input;
     juce::Viewport view;
     NoteList list { *this };
     std::unique_ptr<juce::FileChooser> chooser;
     juce::TooltipWindow tips { this, 600 };
 
-    juce::String url, flash;
+    juce::String url;
     std::unique_ptr<qrcodegen::QrCode> qr;
     PocketRefProcessor::View shown;
-    bool showQr = true, typing = false, typedOnRef = false;
+    bool showQr = true, showDif = true, typing = false, typedOnRef = false;
     int shownRevision = 0, lastListeners = 0, lastTint = -1;
-    juce::uint32 flashUntil = 0;
     double typedTime = -1.0;
 };
